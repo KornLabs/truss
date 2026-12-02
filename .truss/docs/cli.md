@@ -491,7 +491,9 @@ reading rule.
 decisions against this step. It writes the date and a fingerprint of all
 decision texts and the marker into the marker line. Any change to a decision,
 a new decision or a changed marker makes the coverage stale until the step is
-reviewed and certified again.
+reviewed and certified again. `doctor` reports uncertified or stale coverage as
+informational `SY-14`; independently review the full active decision set and
+the step's bound decisions and successors before certifying.
 
 Without `state/phases.md` the command is not an error: the workspace has no phase
 model, so `render` writes the one-line no-phases notice into the block and exits

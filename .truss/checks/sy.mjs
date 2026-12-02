@@ -57,6 +57,7 @@ import { hasDomains, readDomain, meaningful, DOMAIN_DIR } from '../lib/domains.m
 import { DECISIONS_DIR, SOURCE_REL, parseDecisionEntries } from '../lib/decisions-index.mjs'
 import { archivedDecisionId, decisionArchivePointer, detachedDecisionBody, hasDecisionFieldText, missingDetachedFields } from '../lib/decisions-archive.mjs'
 import { filesForClass, fileForClass, classById } from '../lib/schema.mjs'
+import { stepCoverage } from '../lib/decisions-preflight.mjs'
 
 
 export const meta = [
@@ -71,6 +72,7 @@ export const meta = [
   { id: 'SY-11', severity: 'W', title: 'Challenged-by: points at an open decision that does not exist', description: 'The challenge was resolved or removed but the marker on the decision stayed' },
   { id: 'SY-12', severity: 'I', title: 'current.md still carries a global next: although domains exist', description: 'Open points belong in the frontmatter next: of the domain file that owns them; a project-wide next step is focus: (U5)' },
   { id: 'SY-13', severity: 'W', title: 'a next: or blockers: entry points at an entry that is already settled', description: 'The reverse of SY-06: not a settled entry that stayed, but a live dependency edge on one. Settled = named by a Closes: line, or defined as a checked-off list entry. An archived entry does NOT count — archiving keeps a decision binding and findable' },
+  { id: 'SY-14', severity: 'I', title: 'a step marker has no current decision coverage', description: 'A step marker (D-149) was never certified, or a decision changed since its certification; run an independent full review of the bound decisions and then truss decisions certify <step-id>' },
 ]
 
 // 'recently-done' left the required set with U6/D-074/D-077: `git log` already
@@ -233,6 +235,18 @@ export async function run(ctx) {
 
   // ── SY-12: a global next: that outlived the move to domain files ────────────
   if (domainsExist) checkGlobalNextWithDomains(current, findings)
+
+  for (const entry of await stepCoverage(ctx.root)) {
+    if (entry.status === 'current') continue
+    findings.push({
+      id: 'SY-14', severity: 'I',
+      file: entry.rel, line: entry.lineNumber,
+      message: entry.status === 'missing'
+        ? `step ${entry.stepId} has no decision coverage`
+        : `step ${entry.stepId} coverage is stale: decisions changed since certification`,
+      fix: `Review the bound decisions and their successors in full, then run truss decisions certify ${entry.stepId}.`,
+    })
+  }
 
   return findings
 }

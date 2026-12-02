@@ -30,7 +30,7 @@ function parseMarker(line) {
   }
 }
 
-export async function findMarkers(root) {
+export async function findMarkers(root, { skipUnreadable = false } = {}) {
   const markers = []
   const walk = async dirRel => {
     const abs = path.join(root, dirRel)
@@ -47,10 +47,16 @@ export async function findMarkers(root) {
       }
       if (!entry.isFile() || !entry.name.endsWith('.md')) continue
       if (MAP_SKIP_FILES.has(entry.name.toLowerCase())) continue
-      const content = await fs.readFile(path.join(root, rel), 'utf8')
-      for (const line of splitLines(content)) {
+      let content
+      try {
+        content = await fs.readFile(path.join(root, rel), 'utf8')
+      } catch (err) {
+        if (skipUnreadable && ['EACCES', 'EPERM'].includes(err?.code)) continue
+        throw err
+      }
+      for (const [index, line] of splitLines(content).entries()) {
         const marker = parseMarker(line)
-        if (marker) markers.push({ ...marker, rel, line })
+        if (marker) markers.push({ ...marker, rel, line, lineNumber: index + 1 })
       }
     }
   }
@@ -62,11 +68,25 @@ function entryHash(entry) {
   return sha16([entry.title, ...entry.body, ...(entry.archiveBody ?? [])].join('\n'))
 }
 
-async function currentFingerprint(root, marker) {
-  const entries = await readEntries(root)
+function fingerprintFrom(entries, marker) {
   const parts = [...entries.keys()].sort().map(id => `${id}\t${entryHash(entries.get(id))}`)
   parts.push(`step\t${bareMarker(marker.line)}`)
   return sha16(parts.join('\n'))
+}
+
+async function currentFingerprint(root, marker) {
+  return fingerprintFrom(await readEntries(root), marker)
+}
+
+export async function stepCoverage(root) {
+  const markers = await findMarkers(root, { skipUnreadable: true })
+  if (markers.length === 0) return []
+  const entries = await readEntries(root)
+  return markers.map(marker => {
+    let status = 'missing'
+    if (marker.covered) status = marker.covered.fingerprint === fingerprintFrom(entries, marker) ? 'current' : 'stale'
+    return { stepId: marker.stepId, rel: marker.rel, lineNumber: marker.lineNumber, status }
+  })
 }
 
 function pathCovered(target, prefixes) {
