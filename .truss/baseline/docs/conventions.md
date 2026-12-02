@@ -54,6 +54,7 @@ entry above. Keep `Decision:`/`Rationale:`/`Consequences:` to roughly one line
 each; design detail belongs in the owning domain file, linked from the entry.
 
 **Decision lookup.** Start with `truss decisions find "<topic>"` or look up an ID directly.
+The search ranks titles and bodies and shows recorded replacements with their scope.
 The command shows 10 matches by default and at most 25. The generated
 `state/decisions-index.md` keeps the full title and status register for on-demand
 reading. Open the bodies that constrain the task. Before making or proposing a

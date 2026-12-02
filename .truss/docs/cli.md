@@ -441,11 +441,19 @@ the generated file when it changes. `ST-10` reports a missing or stale index.
 
 ### `decisions find`
 
-Use `truss decisions find "<query>" [--limit <count>]` to search active titles,
-decision text and status fields. A decision ID selects its own entry, including
-an archived file named by that ID. Output includes the total match count and the
-body path. The default limit is 10 and the maximum is 25. The command reads
-both the split decision directory and the legacy single-file format.
+Use `truss decisions find "<query>" [--limit <count>]` to search decision titles
+and bodies, including rationale and consequences. Search terms can appear on
+different lines. The ranking favors titles, decision statements, and exact
+references such as paths, flags, and IDs. A query containing only a decision ID
+selects that entry directly.
+
+The command reads the current Markdown files in split or legacy single-file
+form, and fully archived decisions in `archive/decisions/D-NNN.md`. Output
+shows the match count, source paths, and a short matching excerpt when useful.
+It follows recorded replacements and shows their scope when present. The limit
+is 10 primary matches by default and at most 25, with up to three replacement
+references per match. Look up a listed ID to continue a longer chain. Open the
+original decisions to verify their scope before relying on them.
 
 Without `state/phases.md` the command is not an error: the workspace has no phase
 model, so `render` writes the one-line no-phases notice into the block and exits

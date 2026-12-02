@@ -810,7 +810,7 @@ const HANDLERS = {
     return runSplitDecisions(root, args)
   },
   decisions: async (args) => {
-    const { runDecisionFind } = await import('../lib/decisions-index.mjs')
+    const { runDecisionFind } = await import('../lib/decisions-search.mjs')
     return runDecisionFind(root, args)
   },
   set:       (args) => runSet(args[0], args[1]),

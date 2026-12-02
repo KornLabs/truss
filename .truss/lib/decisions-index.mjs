@@ -117,7 +117,7 @@ export const isLegacyIndex = (content) => /^\s{2}Decision:/m.test(content)
  * @param {string[]} lines
  * @returns {Array<{ id: string, title: string, decision: string|null, line: number }>}
  */
-export function parseDecisionEntries(lines) {
+export function parseDecisionEntries(lines, { includeBody = false } = {}) {
   const entries = []
   let fenced = false
   let current = null
@@ -134,6 +134,7 @@ export function parseDecisionEntries(lines) {
       // part of the title.
       const title = heading[2].replace(/^[—–-]\s*/, '').trim()
       current = { id: heading[1], title, decision: null, superseded: null, challenged: null, line: i + 1 }
+      if (includeBody) current.body = []
       entries.push(current)
       continue
     }
@@ -141,6 +142,7 @@ export function parseDecisionEntries(lines) {
     if (/^##\s/.test(line)) { current = null; continue }
 
     if (!current) continue
+    if (includeBody && line.trim()) current.body.push(line.trim())
 
     const superseded = line.match(SUPERSEDED_RE)
     if (superseded && current.superseded === null) current.superseded = superseded[1].trim()
@@ -235,9 +237,9 @@ export async function readDecisionSource(root) {
  *
  * @param {{ parts: Array<{rel: string, lines: string[]}> }} src
  */
-export function parseDecisionSource(src) {
+export function parseDecisionSource(src, options) {
   return src.parts.flatMap((part) =>
-    parseDecisionEntries(part.lines).map((e) => ({ ...e, rel: part.rel })))
+    parseDecisionEntries(part.lines, options).map((e) => ({ ...e, rel: part.rel })))
 }
 
 /**
@@ -253,38 +255,4 @@ export async function writeIndex(root) {
   const entries = parseDecisionSource(src)
   await writeFileAtomic(path.join(root, INDEX_REL), renderIndex(entries, src.form))
   return { entries: entries.length, path: INDEX_REL, form: src.form }
-}
-
-export async function runDecisionFind(root, args) {
-  const [sub, query, flag, count, ...extra] = args
-  const limit = flag && /^\d+$/.test(count ?? '') ? Number(count) : flag ? NaN : 10
-  if (sub !== 'find' || !query?.trim() || (flag && flag !== '--limit') || extra.length
-      || !Number.isInteger(limit) || limit < 1 || limit > 25) {
-    throw new Error('Usage: truss decisions find <query> [--limit 1–25]')
-  }
-
-  const term = query.trim().toLowerCase()
-  const exact = /^d-\d{3}$/.test(term)
-  const source = await readDecisionSource(root)
-  const entries = source ? parseDecisionSource(source) : []
-  let matches = entries.filter(entry => exact
-    ? entry.id.toLowerCase() === term
-    : [entry.id, entry.title, entry.decision, entry.superseded, entry.challenged]
-      .some(value => value?.toLowerCase().includes(term)))
-
-  if (matches.length === 0 && exact) {
-    const rel = `archive/decisions/${term.toUpperCase()}.md`
-    const archived = await fs.readFile(path.join(root, rel), 'utf8')
-      .catch(error => { if (error.code === 'ENOENT') return ''; throw error })
-    matches = parseDecisionEntries(splitLines(archived))
-      .filter(entry => entry.id.toLowerCase() === term)
-      .map(entry => ({ ...entry, rel }))
-  }
-
-  for (const entry of matches.slice(0, limit)) {
-    const location = entry.rel === SOURCE_REL ? `${entry.id} in ${entry.rel}` : entry.rel
-    const display = `${entry.title}${statusMark(entry)}`.replace(/[\u0000-\u001F\u007F]/g, ' ')
-    console.log(`${location} — ${display.slice(0, 200)}${display.length > 200 ? '…' : ''}`)
-  }
-  console.log(`Showing ${Math.min(matches.length, limit)} of ${matches.length} decisions.`)
 }
