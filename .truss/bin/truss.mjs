@@ -810,6 +810,14 @@ const HANDLERS = {
     return runSplitDecisions(root, args)
   },
   decisions: async (args) => {
+    if (args[0] === 'preflight') {
+      const { runDecisionPreflight } = await import('../lib/decisions-preflight.mjs')
+      return runDecisionPreflight(root, args.slice(1))
+    }
+    if (args[0] === 'certify') {
+      const { runDecisionCertify } = await import('../lib/decisions-preflight.mjs')
+      return runDecisionCertify(root, args.slice(1))
+    }
     const { runDecisionFind } = await import('../lib/decisions-search.mjs')
     return runDecisionFind(root, args)
   },

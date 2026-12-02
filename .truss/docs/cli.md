@@ -456,6 +456,43 @@ is 10 primary matches by default and at most 25, with up to three replacement
 references per match. Look up a listed ID to continue a longer chain. Open the
 original decisions to verify their scope before relying on them.
 
+### `decisions preflight` and `decisions certify`
+
+A step names the decisions that bind it at the place where the step is
+described, with one marker line in any workspace Markdown file outside
+`.truss/`, `archive/` and `state/decisions/`:
+
+```
+<!-- truss: step buy-hardware binds D-002 D-014 paths hardware/ -->
+```
+
+`paths` is optional. A prefix ending in `/` covers everything below it.
+
+`truss decisions preflight --action <step-id> [--path <p>]... [--decision] [--json]`
+lists the binding sources for that step: the bound decisions, their successors,
+and older decisions they only partly replace. Up to three word-search matches
+follow as candidates; they never replace a source. The result has one mode:
+
+- `advisory`: the sources are known, covered by a current review and within
+  five sources and 2,500 estimated tokens.
+- `full_review_required`: the step is unknown, a path lies outside the step, a
+  source is challenged, the coverage is missing or stale, or the budget is
+  exceeded.
+- `blocked`: a bound decision or its archived body is missing, or two markers
+  use the same step id.
+
+`--json` prints `mode`, `action`, `targets`, `sources`, `candidates`,
+`reasons`, `estimatedTokens` and `coverage`. The exit code is `0` for every
+mode. `--decision` adds a reminder that decision proposals still require
+reading all active decision bodies. The command is advisory and changes no
+reading rule.
+
+`truss decisions certify <step-id>` records that someone reviewed all active
+decisions against this step. It writes the date and a fingerprint of all
+decision texts and the marker into the marker line. Any change to a decision,
+a new decision or a changed marker makes the coverage stale until the step is
+reviewed and certified again.
+
 Without `state/phases.md` the command is not an error: the workspace has no phase
 model, so `render` writes the one-line no-phases notice into the block and exits
 `0`. Run it after deleting the file — until you do, `BL-02` reports the block that

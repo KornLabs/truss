@@ -37,9 +37,15 @@ export const COMMAND_META = [
     flags: { '--dry-run': {} },
   },
   {
-    name: 'decisions', display: 'decisions find <query> [--limit <count>]',
-    summary: 'find decisions without loading the full index',
-    flags: { '--limit': { value: true, equals: false } },
+    name: 'decisions', display: 'decisions <find <query> [--limit <count>]|preflight --action <step> [flags]|certify <step>>',
+    summary: 'find decisions without loading the full index; preflight a step against its binding decisions; certify a reviewed step',
+    flags: {
+      '--limit': { value: true, equals: false },
+      '--action': { value: true, equals: false },
+      '--path': { value: true, equals: false },
+      '--decision': {},
+      '--json': {},
+    },
   },
   {
     name: 'phase', display: 'phase [<id>] [--override-gate]',

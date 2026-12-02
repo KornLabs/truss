@@ -16,7 +16,7 @@ const STOP_WORDS = new Set(('a an and are as at be by can do does for from how i
 const normalize = text => text.normalize('NFKC').toLowerCase()
 const words = text => new Set(text.match(/[\p{L}\p{N}]+/gu) ?? [])
 
-async function readEntries(root) {
+export async function readEntries(root) {
   const source = await readDecisionSource(root)
   const active = source ? parseDecisionSource(source, { includeBody: true }) : []
   const entries = new Map(active.map(entry => [entry.id, entry]))
@@ -101,7 +101,7 @@ function splitReferences(value) {
   return [...references, value.slice(start)].map(part => part.trim())
 }
 
-function replacementLinks(entries) {
+export function replacementLinks(entries) {
   const links = new Map()
   for (const entry of entries.values()) {
     for (const line of entry.body) {
@@ -119,6 +119,18 @@ function replacementLinks(entries) {
     }
   }
   return links
+}
+
+export async function findCandidates(root, query, limit) {
+  const entries = await readEntries(root)
+  const terms = searchTerms(query)
+  return [...entries.values()]
+    .map(entry => rank(entry, terms))
+    .filter(match => match.score > 0)
+    .sort((a, b) => b.score - a.score || Number(Boolean(a.entry.archived)) - Number(Boolean(b.entry.archived))
+      || a.entry.id.localeCompare(b.entry.id))
+    .slice(0, limit)
+    .map(match => ({ id: match.entry.id, rel: match.entry.rel, title: match.entry.title }))
 }
 
 function replacements(id, links) {
