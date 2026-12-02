@@ -8,8 +8,8 @@ It is a guide, not a script. The principles bind. The steps are the usual order;
 
 1. **Relocate, never delete.** A line that leaves a boot file lands unchanged in its new home, in the same commit. Shorten only afterwards, in the boot file. An exact duplicate may be dropped if you name the file that still holds it.
 2. **Still true goes to a domain file, no longer true goes to the archive.** Current knowledge and task-specific rules move to `context/<domain>.md` (or `docs/` for a working convention), with one trigger line left behind if a task type needs it ("before deploying, read context/deploy.md"). History moves to `archive/`. A rule that still applies never goes to `archive/`.
-3. **Rules that steer every session stay in AGENTS.md word for word:** HARD rules (money, pushing, production, secrets, destructive acts, anything irreversible) and rules about how work is done (when work counts as done, what to verify, what to regenerate or commit after a change). Their rationale may move out.
-4. **Decisions are moved, never reworded or deleted.** Leave alone: the generated blocks in AGENTS.md, `state/decisions-index.md`, `state/map.md`, the §1 load order, and every line AGENTS.md shares with `.truss/baseline/AGENTS.md` (about 4k tokens in every workspace; not yours to trim).
+3. **Rules that steer every session stay in AGENTS.md in actionable form:** HARD rules (money, pushing, production, secrets, destructive acts, anything irreversible) and rules about how work is done (when work counts as done, what to verify, what to regenerate or commit after a change). Their rationale may move out.
+4. **Decisions are moved, never reworded or deleted.** Leave alone: the generated blocks in AGENTS.md, `state/decisions-index.md`, `state/map.md`, and the shipped boot contract. Make workspace-specific reads conditional unless every session needs them.
 5. **Unsure means keep.** Ending over budget with a written reason is a good result. Cutting something that still earns its place is not. Once you are under budget, stop.
 6. **Ask before** you change a rule from principle 3, change what a decision says, change a phase's `forbidden` or `exit`, or work around a command that fails for reasons outside the workspace (sandbox, permissions).
 
@@ -29,12 +29,12 @@ Keep the doctor findings too: at the end there must be no new ones.
 
 ### 2. Find the weight
 
-The boot is the §1 files plus the current phase's `read:` list. Start where the most tokens are. The usual heavy spots, roughly by how much they tend to win:
+Read the `doctor --json` breakdown. The short router counts §1, phase reads, local Claude imports, team focus and personal notes in team mode, and visible Truss skills. Start where the most tokens are. The usual heavy spots, roughly by how much they tend to win:
 
 - **A phase `read:` list** that loads a whole file every session, worst of all the decision log.
 - **`state/current.md`** grown into a diary.
-- **The decision index**, about 25 tokens per live decision.
-- **Project text in AGENTS.md**, and long rows in its §2 and §6 tables.
+- **The decision index**, if a legacy workspace or phase still loads it.
+- **Project text in AGENTS.md** and long visible skill descriptions.
 - **`state/open-decisions.md`** with research inside the briefings, and **`VISION.md`** with evidence and history.
 
 If a file has broken shape (lines pasted into a header, unknown keys, duplicated sections), repair that first, without shortening anything.
@@ -45,7 +45,7 @@ If a file has broken shape (lines pasted into a header, unknown keys, duplicated
 
 **Phase read list.** Keep a file only if nearly every session of the phase needs it; never the decision log or a §1 file. A change to `state/phases.md` needs a short D-NNN that quotes the old `read:` line, then `truss render`. A single `state/decisions.md` is first split with `truss split-decisions` (`--dry-run` first), in a commit of its own.
 
-**Decision index.** Only moving a decision file to `archive/decisions/` shrinks the index. Archive:
+**Decision index.** Keep it out of the mandatory load. Use bounded lookup. To reduce the active register, archive:
 - a decision **fully superseded** (no "only" in its status), or
 - a **one-off act that was carried out** (a rename, a migration, an upgrade, a tool now configured), once you have opened a file that shows the result.
 
@@ -58,7 +58,7 @@ Keep every decision that limits a future choice ("only", "never", "always", a bu
 
 **Open decisions.** Remove what a D-NNN already `Closes:` and any "was decided" tombstone (to `archive/open-decisions.md`). A briefing keeps the question, the options with one line of trade-off each, the recommendation and what it blocks; research and quotes go to the domain file.
 
-**AGENTS.md project text.** Compare with `.truss/baseline/AGENTS.md`. Keep rules from principle 3. Move task-specific rules to their domain file with a trigger line. Drop what repeats a preference, a hook, a skill, `docs/` or a live decision, naming the carrier. Long table rows keep a short purpose; the detail goes where the row points. State approval rules precisely: a vague "never" or "ask first" makes every later session timid, so name the act and the condition ("push only when `auto-commit=on`").
+**AGENTS.md project text.** Compare with `.truss/baseline/AGENTS.md`. Keep rules from principle 3. Move task-specific rules to their domain file with a trigger line. Drop what repeats a preference, a hook, a skill, `docs/` or a live decision, naming the carrier. Keep routing rows in `docs/routing.md`. State approval rules precisely: a vague "never" or "ask first" makes every later session timid, so name the act and the condition ("push only when `auto-commit=on`").
 
 **VISION.md and state/profile.md.** VISION keeps problem, idea, principles and constraints; evidence, history and plans go to `context/`. Profile: one line per entry.
 
@@ -79,4 +79,4 @@ At the end: `truss map` if `context/` changed, `truss render`, `truss doctor` wi
 
 ### 5. Report
 
-Short, in chat: Truss version, tokens per file before and after against the budget, what moved where, which decisions were archived and why, which rules left AGENTS.md and where they live now, and anything you stopped to ask about. If you are still over budget, say what is left and why it earns its place, and suggest `truss ack context` to the human instead of cutting further.
+Short, in chat: Truss version, tokens per file before and after against the budget, what moved where, which decisions were archived and why, which rules left AGENTS.md and where they live now, and anything you stopped to ask about. If you are still over budget, say what is left and why it earns its place, and name which entries need a human decision. The short router uses a hard ceiling.

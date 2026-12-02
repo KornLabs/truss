@@ -13,7 +13,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
-import { WARN_TOKENS, ERROR_TOKENS, MIN_BUDGET_TOKENS, bootBudgetFrom, warnTokensFor, measureBootContext } from '../lib/context-budget.mjs'
+import { WARN_TOKENS, ERROR_TOKENS, HARD_BOOT_TOKENS, MIN_BUDGET_TOKENS, bootBudgetFrom, warnTokensFor, measureBootContext } from '../lib/context-budget.mjs'
 import * as cx from '../checks/cx.mjs'
 import { runInit } from '../lib/commands/init.mjs'
 import { makeRoot, read } from './helpers.mjs'
@@ -142,32 +142,32 @@ describe('measureBootContext carries chars per file', () => {
 })
 
 describe('doctor --json bootContext and ack share the band', () => {
-  it('reports per-file sizes that add up, and the band with its source', async () => {
+  it('reports the hard budget, counts imports once and refuses an override', async () => {
     const root = await makeRoot('truss-bootbudget-')
     await runInit(root, ['--name', 'Demo', '--lang', 'English'])
-    const p = path.join(root, 'state', 'profile.md')
-    const before = await fs.readFile(p, 'utf8')
-    const after = before.replace(/^code-root:/m, 'boot-budget: 1500\ncode-root:')
-    assert.notEqual(after, before, 'the init profile template has a code-root: line to anchor on')
-    await fs.writeFile(p, after)
+    await fs.appendFile(path.join(root, 'state/profile.md'), '\nboot-budget: 1500\n')
+    await fs.writeFile(path.join(root, 'docs/required.md'), big(1500))
+    await fs.appendFile(path.join(root, 'CLAUDE.md'), '\n@docs/required.md\n@./docs/required.md\n')
     const env = { ...process.env, TRUSS_NO_GIT: '1' }
-    // Exit 1 = warnings only, which is expected here; anything else is a crash.
     const run = await execFileP('node', [binOf(root), 'doctor', '--json'], { cwd: root, env }).catch(e => e)
-    assert.ok(run.code === undefined || run.code === 1, `doctor exited ${run.code}: ${run.stderr ?? ''}`)
+    assert.equal(run.code, 2)
     const j = JSON.parse(await read(root, '.truss/out/doctor.json'))
     const b = j.bootContext
     assert.ok(b, 'bootContext present')
-    assert.equal(b.warnTokens, 1500)
-    assert.equal(b.warnSource, 'profile')
-    assert.equal(b.errorTokens, ERROR_TOKENS)
+    assert.equal(b.warnTokens, HARD_BOOT_TOKENS)
+    assert.equal(b.warnSource, 'router')
+    assert.equal(b.errorTokens, HARD_BOOT_TOKENS)
     assert.equal(b.list, 'section-1')
-    assert.ok(b.files.some(f => f.file === 'AGENTS.md'))
+    for (const name of ['AGENTS.md', 'CLAUDE.md', 'docs/required.md']) {
+      assert.equal(b.files.filter(f => f.file === name).length, 1)
+    }
+    assert.ok(!b.files.some(f => f.file === 'state/profile.md'))
+    assert.ok(b.files.some(f => f.kind === 'skill-metadata'))
     assert.equal(b.files.reduce((s, f) => s + f.words, 0), b.words)
     assert.equal(b.files.reduce((s, f) => s + f.chars, 0), b.chars)
-    // A fresh init is ≈3k tokens: over 1500, so CX-01 warns and ack accepts it.
-    assert.ok(b.tokens >= 1500)
-    assert.ok(j.findings.some(f => f.id === 'CX-01' && f.severity === 'W'))
-    const { stdout } = await execFileP('node', [binOf(root), 'ack', 'context'], { cwd: root, env })
-    assert.doesNotMatch(stdout, /already under/)
+    assert.ok(b.tokens > HARD_BOOT_TOKENS)
+    assert.ok(j.findings.some(f => f.id === 'CX-01' && f.severity === 'E'))
+    await assert.rejects(execFileP('node', [binOf(root), 'ack', 'context'], { cwd: root, env }),
+      { code: 1, stderr: /hard boot budget/ })
   })
 })

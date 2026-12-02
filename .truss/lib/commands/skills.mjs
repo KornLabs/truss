@@ -16,6 +16,8 @@ import {
 import { globalPluginEnabled, resolveGlobalSkips } from '../global-skills.mjs'
 import { disablePlugin, enablePlugin, pluginEnabled, PluginSettingsError } from '../skill-plugins.mjs'
 import { TEAM_FILE } from '../team.mjs'
+import { visibleTrussSkills } from '../skill-metadata.mjs'
+import { HARD_BOOT_TOKENS, toTokens, wordCount } from '../context-budget.mjs'
 
 export class SkillsError extends Error {}
 
@@ -220,7 +222,10 @@ export async function runSkills(root, argv) {
       installed: await isInstalled(root, groups.get(row.group), skippedGlobal, team),
     })))
     printList(rows)
-    console.log(`\nEach installed skill's name and description load into every session (Tokens). Add: skills add <group>.`)
+    const visible = await visibleTrussSkills(root, baselineDir)
+    const tokens = toTokens(visible.reduce((sum, skill) => sum + wordCount(skill.metadata), 0))
+    console.log(`\nLocal Truss skill metadata: ~${tokens} tokens of the ${HARD_BOOT_TOKENS}-token router boot budget.`)
+    console.log('Use /<skill-name> for manual skills. Plugin and global listings are outside this estimate. Add: skills add <group>.')
     return rows
   }
   if (!['add', 'remove'].includes(subcommand) || !selection || positional.length !== 2) {

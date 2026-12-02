@@ -3,6 +3,7 @@ name: code-postgres-patterns
 description: PostgreSQL database patterns for query optimization, schema design, indexing, and security. Based on Supabase best practices. Use when designing PostgreSQL schemas, indexes, or RLS policies, or when a query is too slow.
 metadata:
   origin: ECC
+disable-model-invocation: true
 ---
 <!-- Source: affaan-m/ECC (MIT) - imported 2026-10-23 - upstream name `postgres-patterns`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

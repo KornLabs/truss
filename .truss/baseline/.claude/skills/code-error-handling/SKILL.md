@@ -3,6 +3,7 @@ name: code-error-handling
 description: Patterns for robust error handling across TypeScript, Python, and Go. Covers typed errors, error boundaries, retries, circuit breakers, and user-facing error messages. Use when designing error types, retries, circuit breakers, or user-facing failure messages in TypeScript, Python, or Go.
 metadata:
   origin: ECC
+disable-model-invocation: true
 ---
 <!-- Source: affaan-m/ECC (MIT) - imported 2026-10-23 - upstream name `error-handling`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

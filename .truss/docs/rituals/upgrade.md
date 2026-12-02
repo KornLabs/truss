@@ -23,6 +23,7 @@ For each file, get the three versions clear in your head: yours (the workspace f
 - Content the project added and the baseline never had: keep unconditionally.
 - Content the baseline removed: remove it only if the project did not extend it. If it did, say so and ask.
 - Never touch the generated blocks (`truss:begin preferences`, `truss:begin phase`) by hand — `truss set` and `truss render` own them (AGENTS.md §5).
+- When adopting the short router, reconcile the old §2 table with `docs/routing.md` before removing it from `AGENTS.md`. Carry over project rows, a custom code-root path, team rows and any findings opt-out. Keep project rules in the router only if they apply every session. Move other rules to the relevant doc or domain and leave a read trigger. The runtime uses the embedded table as long as it is present.
 - Anything you cannot decide from the three versions: ask. One question, with the three variants shown, beats a wrong merge in AGENTS.md.
 
 **4. Land it.** Write the resolved content into the real file, then delete the `.truss-merge` file. No conflict markers may survive anywhere.

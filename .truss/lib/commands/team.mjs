@@ -18,7 +18,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { loadWorkspace } from '../workspace.mjs'
+import { loadRouting, loadWorkspace } from '../workspace.mjs'
+import { splitLines } from '../md.mjs'
 import { loadBehaviorText } from '../defaults.mjs'
 import { writePrefRows } from '../prefs-writer.mjs'
 import { generateMapContent } from './map.mjs'
@@ -75,10 +76,11 @@ export async function enableTeam(root, opts = {}) {
 
   // D-114: team mode keeps the findings channel. Refuse rather than half-enable:
   // TM-03 would otherwise fire on the first doctor run after this command.
-  if (!agents.includes(FINDINGS_FILE)) {
+  const routing = await loadRouting(root, splitLines(agents))
+  if (!routing.rows.some(row => row.paths.includes(FINDINGS_FILE))) {
     throw new TeamError(
       `truss team enable: this workspace has no findings channel (${FINDINGS_FILE}) — team mode requires it (D-114).\n` +
-      `  Restore its §2 row from .truss/baseline/AGENTS.md, then run this again.`,
+      `  Restore its structure row in ${routing.rel}, then run this again.`,
     )
   }
 
@@ -122,18 +124,14 @@ export async function enableTeam(root, opts = {}) {
     notes.push(`@${login} is not in ${TEAM_FILE} yet — add your line there.`)
   }
 
-  // AGENTS.md: §1 sentence, §2 rows, §6 row — each added once.
-  // Keep the file's own line endings: the rows are written with \n and the
-  // whole text is re-joined with whatever the file used.
-  const eol = agents.includes('\r\n') ? '\r\n' : '\n'
-  const lf = agents.replace(/\r\n/g, '\n')
-  let next = lf
-  next = addSection1Sentence(next)
-  next = addSection2Rows(next)
-  next = addSection6Row(next)
+  const legacyRouting = routing.rel === 'AGENTS.md'
+  const original = legacyRouting ? agents : routing.content
+  const eol = original.includes('\r\n') ? '\r\n' : '\n'
+  const lf = original.replace(/\r\n/g, '\n')
+  const next = legacyRouting ? addSection6Row(addSection2Rows(addSection1Sentence(lf))) : addSection2Rows(lf)
   if (next !== lf) {
-    await fs.writeFile(agentsPath, eol === '\n' ? next : next.replace(/\n/g, '\r\n'))
-    changed.push('AGENTS.md (§1, §2, §6)')
+    await fs.writeFile(path.join(root, routing.rel), eol === '\n' ? next : next.replace(/\n/g, '\r\n'))
+    changed.push(routing.rel)
   }
 
   // Preferences — through the one block writer.
@@ -216,10 +214,8 @@ function addSection2Rows(text) {
   if (missing.length === 0) return text
   let at = lines.findIndex(l => l.startsWith('| state/current.md |'))
   if (at === -1) {
-    const s2 = lines.findIndex(l => /^##\s+2(\s|$)/.test(l))
-    if (s2 === -1) return text
-    at = s2
-    while (at + 1 < lines.length && !lines[at + 1].startsWith('|')) at++
+    at = lines.findIndex(l => /^\|\s*Path\s*\|/i.test(l))
+    if (at === -1) return text
     while (at + 1 < lines.length && lines[at + 1].startsWith('|')) at++
   }
   lines.splice(at + 1, 0, ...missing)

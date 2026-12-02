@@ -95,14 +95,14 @@ export async function run(ctx) {
       id: 'ST-06', severity: 'E',
       file: 'AGENTS.md',
       message: 'AGENTS.md not found — structure-table checks cannot run',
-      fix: 'Restore AGENTS.md at the workspace root (it holds the §2 structure table and the generated blocks)',
+      fix: 'Restore the AGENTS.md router at the workspace root',
     });
   } else if (structureTable.length === 0) {
     findings.push({
       id: 'ST-06', severity: 'E',
-      file: 'AGENTS.md',
-      message: 'AGENTS.md §2 structure table is empty or its heading was not found — ST-01/ST-02 cannot validate anything',
-      fix: 'Ensure AGENTS.md has a "## 2 ..." heading followed by the structure table (| Path | Owner | ... |)',
+      file: ctx.routingFile ?? 'AGENTS.md',
+      message: 'The structure table is empty or missing — ST-01/ST-02 cannot validate managed paths',
+      fix: 'Restore the Path / Owner / Purpose table in docs/routing.md or in AGENTS.md §2 for a legacy workspace',
     });
   }
 

@@ -17,6 +17,7 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { descriptionHash, skillMetadata } from './skill-metadata.mjs'
 
 /**
  * The user-level Claude directory: TRUSS_GLOBAL_CLAUDE_DIR (tests), else Claude
@@ -34,13 +35,6 @@ async function readText(absPath) {
   }
 }
 
-function frontmatterField(text, field) {
-  const fm = text?.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---/)
-  const value = fm?.[1].match(new RegExp(`^${field}:[ \\t]*["']?([^"'\\r\\n]+?)["']?[ \\t]*$`, 'm'))
-  return value ? value[1] : null
-}
-const frontmatterName = (text) => frontmatterField(text, 'name')
-
 function upstreamName(text) {
   return text?.match(/<!-- Source:[^\n]*?upstream name `([^`]+)`/)?.[1] ?? null
 }
@@ -51,10 +45,12 @@ function upstreamName(text) {
  */
 export async function skillIdentity(skillDir) {
   const text = await readText(path.join(skillDir, 'SKILL.md'))
+  const metadata = skillMetadata(text)
   return {
-    names: new Set([path.basename(skillDir), frontmatterName(text)].filter(Boolean)),
+    names: new Set([path.basename(skillDir), metadata.name].filter(Boolean)),
     upstream: upstreamName(text),
-    description: frontmatterField(text, 'description'),
+    description: metadata.description || null,
+    upstreamDescriptionHash: metadata.upstreamDescriptionHash,
   }
 }
 
@@ -81,7 +77,8 @@ export async function readGlobalSkills(claudeDir = globalClaudeDir()) {
     }
     const text = await readText(path.join(real, 'SKILL.md'))
     if (text === null) continue
-    skills.push({ dir: entry, names: new Set([entry, frontmatterName(text)].filter(Boolean)), description: frontmatterField(text, 'description') })
+    const metadata = skillMetadata(text)
+    skills.push({ dir: entry, names: new Set([entry, metadata.name].filter(Boolean)), description: metadata.description || null })
   }
   return skills
 }
@@ -94,7 +91,8 @@ export function matchGlobal(identity, globalSkills) {
   return globalSkills.find(global =>
     own.some(name => global.names.has(name)) ||
     (identity.upstream && global.names.has(identity.upstream) &&
-      identity.description !== null && global.description === identity.description),
+      global.description && (global.description === identity.description
+        || descriptionHash(global.description) === identity.upstreamDescriptionHash)),
   )?.dir ?? null
 }
 

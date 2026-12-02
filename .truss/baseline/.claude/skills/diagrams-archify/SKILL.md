@@ -5,6 +5,7 @@ license: MIT
 metadata:
   version: "3.2"
   author: tt-a1i
+disable-model-invocation: true
 ---
 <!-- Source: tt-a1i/archify (MIT) - imported 2026-10-25 - upstream name `archify`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

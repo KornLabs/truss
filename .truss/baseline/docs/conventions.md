@@ -3,6 +3,10 @@
 > Load when: writing your first D-/HT-/R- entry this session, or creating a new file type.
 > Defines ID schemes, entry grammars, and file templates.
 
+## Language
+
+Follow the profile's `language:` for workspace prose, including entry titles and bodies. Use English for paths, prompt IDs, CLI commands and options, scripts, branches, skills and commit messages. Keep the machine-parsed headings, ID formats and field names. When touching an existing non-English name, rename it and update its references. In chat, use the human's language.
+
 ## ID schemes
 
 IDs are sequential integers, zero-padded to three digits. Never reused. Issued in the file they belong to.
@@ -49,11 +53,11 @@ Each decision is its own file, `state/decisions/D-NNN.md`, holding exactly the
 entry above. Keep `Decision:`/`Rationale:`/`Consequences:` to roughly one line
 each; design detail belongs in the owning domain file, linked from the entry.
 
-**Two different costs, two different moves.** The boot loads
-`state/decisions-index.md`, which carries one line per decision — title and
-status, nothing else. So compressing a body saves nothing at boot: it makes the
-*body* cheaper to open, which is the cost a task pays when it looks a decision
-up. An entry only leaves the boot when its file leaves `state/decisions/`.
+**Decision lookup.** Start with `truss decisions find "<topic>"` or look up an ID directly.
+The command shows 10 matches by default and at most 25. The generated
+`state/decisions-index.md` keeps the full title and status register for on-demand
+reading. Open the bodies that constrain the task. Before making or proposing a
+decision, read all active bodies and state which ones you read.
 
 - **Compress** a superseded entry, or one whose consequence is fully carried by
   a canonical file: keep heading, trace lines and `Decision:`, move the prose to
@@ -66,15 +70,13 @@ up. An entry only leaves the boot when its file leaves `state/decisions/`.
   at all — because a check, a test, a convention or the file structure carries
   its consequence, and nothing still open depends on it. The file moves to
   `archive/decisions/`, the index loses its line, and a pointer in
-  `archive/decisions/README.md` records the range and why. This is the only move
-  that changes what the boot costs; the `cleanup` ritual
-  (`.truss/docs/rituals/cleanup.md`) does it only after opening the file that
-  carries the consequence.
+  `archive/decisions/README.md` records the range and why. Open the file that carries
+  the consequence before archiving.
 
 Never delete an entry either way: archived is findable, and RF-02 resolves an
 archived `D-NNN` because `archive/` is indexed. If in doubt, compress rather
 than archive — the cost of guessing wrong is one extra file read, but a decision
-that still constrains an open choice must stay where every session sees it.
+that still constrains an open choice stays in the active register.
 Compression keeps the trace lines with the heading — `Closes:`, `Supersedes:` /
 `Superseded-by:`, `Addresses:` — and moves only prose; a link that survives one
 compression but not the next is the same as no link.
@@ -114,8 +116,7 @@ knowing the reasoning are not grounds — read the `Rationale:` first.
 The split is deliberate: **opening a challenge is the agent's to do, changing the
 decision is not.** Open it as an `OD-NNN` that names the decision and states which
 of (a)/(b)/(c) applies, and add `Challenged-by: OD-NNN` to the decision itself —
-`state/decisions-index.md` carries only titles and status, and §1 opens a body
-exactly when it matters — before a decision is made or proposed — so without
+`state/decisions-index.md` carries only titles and status, and the router requires the bodies before a decision is made or proposed — so without
 that line the session that is about to build on the decision reads it as
 settled. Then:
 

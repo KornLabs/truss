@@ -1,6 +1,8 @@
 ---
 name: slop-prose
-description: Edit drafts into sharper, more human writing while preserving the writer's personal voice, or detect AI-slop patterns without rewriting. Use when the user wants a draft clearer, more direct, more opinionated, or less AI-sounding, or asks whether writing reads as AI.
+description: "Edit drafts for clarity and a natural voice, or audit writing for AI patterns without rewriting. Preserve the writer’s point, opinion and style."
+metadata:
+  truss-upstream-description-sha256: f4ea2a73324dcdf5de47dd2d18992ddd27d4a6be677db73dce2cee286ffb34f6
 ---
 <!-- Source: petergyang/no-ai-slop (MIT) - imported 2026-10-23 - upstream name `no-ai-slop`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

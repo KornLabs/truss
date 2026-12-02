@@ -37,6 +37,11 @@ export const COMMAND_META = [
     flags: { '--dry-run': {} },
   },
   {
+    name: 'decisions', display: 'decisions find <query> [--limit <count>]',
+    summary: 'find decisions without loading the full index',
+    flags: { '--limit': { value: true, equals: false } },
+  },
+  {
     name: 'phase', display: 'phase [<id>] [--override-gate]',
     summary: 'show phases, or gate and set the current phase',
     flags: { '--override-gate': {} },

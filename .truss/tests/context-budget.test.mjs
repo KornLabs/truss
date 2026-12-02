@@ -71,12 +71,11 @@ const BASELINE_AGENTS = path.join(
   fileURLToPath(new URL('../baseline/AGENTS.md', import.meta.url)),
 );
 
-test('bootFilesFrom on the shipped AGENTS.md yields exactly the fallback set', async () => {
+test('the shipped router requires only itself and current.md', async () => {
   const raw = await fsp.readFile(BASELINE_AGENTS, 'utf8');
   const r = bootFilesFrom(splitLines(raw));
   assert.equal(r.ok, true, r.reason ?? '');
-  // Same members, any order: §1 is a load order, the sum does not care.
-  assert.deepEqual([...r.files].sort(), [...CONTEXT_FILES].sort());
+  assert.deepEqual(r.files, ['AGENTS.md', 'state/current.md']);
 });
 
 test('bootFilesFrom counts a split boot file — the gap it exists to close', () => {

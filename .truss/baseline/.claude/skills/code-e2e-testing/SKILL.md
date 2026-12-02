@@ -3,6 +3,7 @@ name: code-e2e-testing
 description: Playwright E2E testing patterns, Page Object Model, configuration, CI/CD integration, artifact management, and flaky test strategies. Use when writing Playwright tests, structuring page objects, or fixing flaky E2E runs in CI.
 metadata:
   origin: ECC
+disable-model-invocation: true
 ---
 <!-- Source: affaan-m/ECC (MIT) - imported 2026-10-23 - upstream name `e2e-testing`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

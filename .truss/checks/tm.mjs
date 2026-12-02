@@ -23,7 +23,7 @@ import {
 export const meta = [
   { id: 'TM-01', severity: 'W', title: 'state/team.md does not parse', description: 'One line per member: "- @login — Name · role: … · domains: …"; role and domains optional, each login once' },
   { id: 'TM-02', severity: 'W', title: 'team mode without the team git flow', description: 'D-114/D-115: in team mode every agent commits and pushes after each unit (auto-commit=on) and follows git-flow=team; without them clones drift apart' },
-  { id: 'TM-03', severity: 'W', title: 'team mode without the findings channel', description: 'D-114: a team workspace records friction with Truss as TF-NNN in state/truss-findings.md; the AGENTS.md §2 row for it is missing' },
+  { id: 'TM-03', severity: 'W', title: 'team mode without the findings channel', description: 'D-114: a team workspace needs a structure row for state/truss-findings.md' },
   { id: 'TM-04', severity: 'W', title: 'state/links.md does not parse', description: 'Each "## <name>" link needs Repo:, Owner: @login and Holds:; requests read "- [ ] YYYY-MM-DD @login — text"; a request listed twice is the trace of a union merge' },
   { id: 'TM-05', severity: 'W', title: 'personal focus file breaks the current.md contract', description: 'state/current/<login>.md carries focus:, next: (at most 5) and blockers:, and <login> is a member of state/team.md' },
   { id: 'TM-06', severity: 'W', title: 'HT entry addressed to someone who is not a member', description: 'D-120: "For: @login" names a member of state/team.md' },
@@ -89,11 +89,11 @@ export async function run(ctx) {
 
   // ── TM-03: findings channel ─────────────────────────────────────────────
   const agents = ctx.files.get('AGENTS.md')
-  if (agents && !agents.lines.some(l => l.includes(FINDINGS_FILE))) {
+  if (agents && !ctx.structureTable?.some(row => row.paths.includes(FINDINGS_FILE))) {
     findings.push({
-      id: 'TM-03', severity: 'W', file: 'AGENTS.md',
-      message: `team mode needs the findings channel — AGENTS.md §2 has no row for ${FINDINGS_FILE}`,
-      fix: `Restore the §2 row for ${FINDINGS_FILE} from .truss/baseline/AGENTS.md (and the TF-NNN id in §3).`,
+      id: 'TM-03', severity: 'W', file: ctx.routingFile ?? 'AGENTS.md',
+      message: `team mode needs a structure row for ${FINDINGS_FILE}`,
+      fix: `Restore the row for ${FINDINGS_FILE} in the workspace routing table.`,
     })
   }
 

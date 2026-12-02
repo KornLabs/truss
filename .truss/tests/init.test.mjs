@@ -223,8 +223,7 @@ describe('init --findings', () => {
     const res = await runInit(root, ['--name', 'FOn', '--lang', 'English'])
 
     assert.equal(res.findings, 'on')
-    assert.match(await read(root, 'AGENTS.md'), /state\/truss-findings\.md/)
-    assert.match(await read(root, 'AGENTS.md'), /TF-NNN truss findings/)
+    assert.match(await read(root, 'docs/routing.md'), /state\/truss-findings\.md/)
     assert.match(await read(root, 'docs/conventions.md'), /### TF-NNN/)
     await assert.rejects(() => read(root, 'state/truss-findings.md'), 'the file stays on demand')
   })
@@ -234,7 +233,7 @@ describe('init --findings', () => {
     const res = await runInit(root, ['--name', 'FOff', '--lang', 'English', '--findings', 'off'])
 
     assert.equal(res.findings, 'off')
-    for (const rel of ['AGENTS.md', 'docs/conventions.md']) {
+    for (const rel of ['AGENTS.md', 'docs/routing.md', 'docs/conventions.md']) {
       const content = await read(root, rel)
       assert.doesNotMatch(content, /truss-findings/, `${rel} must not mention the channel`)
       assert.doesNotMatch(content, /TF-/, `${rel} must not reference TF ids`)
@@ -355,7 +354,7 @@ describe('init --overlay', () => {
     assert.equal(res.codeRoot, 'truss')
     assert.equal(res.codeRootReady, true)
     assert.match(await read(root, 'state/profile.md'), /^code-root: truss$/m)
-    assert.match(await read(root, 'AGENTS.md'), /^\| truss\/ \(on demand\) \|/m)
+    assert.match(await read(root, 'docs/routing.md'), /^\| truss\/ \(on demand\) \|/m)
     assert.match(await read(root, 'state/phases.md'), /forbidden-globs: truss\/\*\*/)
     assert.doesNotMatch(await read(root, 'state/phases.md'), /forbidden-globs: repo\/\*\*/)
     assert.doesNotMatch(await read(root, '.gitignore'), /(?:^|\n)truss\/(?:\n|$)/)

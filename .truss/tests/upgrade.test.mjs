@@ -33,6 +33,29 @@ const planOf = (r) => Object.fromEntries(r.plan.map(p => [p.rel, p.action]))
 
 const FIVE = 'one\ntwo\nthree\nfour\nfive\n'
 
+it('moves customized routing rows before activating the short router', async () => {
+  const { ws, next } = await fixture()
+  const original = await read(ws, '.truss/baseline/AGENTS.md')
+  const mine = await read(ws, 'AGENTS.md')
+  const router = await read(next, '.truss/baseline/AGENTS.md')
+  const header = '| Path | Owner | Purpose |\n|---|---|---|\n'
+  const old = '| repo/ (on demand) | H | old default |\n| VISION.md | H | old vision |\n'
+  const edited = '| code/ (on demand) | H | workspace code root |\n| VISION.md | H | old vision |\n'
+  await write(ws, '.truss/baseline/AGENTS.md', original + '\n## 2 Structure\n\n' + header + old)
+  await write(ws, 'AGENTS.md', mine + '\n## 2 Structure\n\n' + header + edited)
+  await write(next, '.truss/baseline/docs/routing.md', '# Routing\n\n' + header + old.replace('old vision', 'new vision'))
+
+  const result = await runUpgrade(next, ['--root', ws])
+  process.exitCode = 0
+  assert.equal(planOf(result)['AGENTS.md'], 'merged')
+  assert.equal(await exists(ws, 'AGENTS.md.truss-merge'), false)
+  assert.equal(await read(ws, 'AGENTS.md'), alignGeneratedBlocks(mine, router))
+  const routing = await read(ws, 'docs/routing.md')
+  assert.match(routing, /workspace code root/)
+  assert.match(routing, /new vision/)
+  assert.doesNotMatch(routing, /repo\//)
+})
+
 /** A workspace on 0.0.1 plus a 0.0.2 engine, covering the whole decision matrix. */
 async function fixture() {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'truss-upgrade-'))

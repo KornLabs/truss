@@ -1,6 +1,7 @@
 ---
 name: code-security-audit
 description: Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons. Use for security questions, focused reviews, vulnerability research, security audits, or pen tests. Run the complete workflow only for explicit codebase audit or pen-test requests, full/comprehensive/end-to-end reviews, or requested report artifacts.
+disable-model-invocation: true
 ---
 <!-- Source: cloudflare/security-audit-skill (MIT) - imported 2026-10-25 - upstream name `security-audit`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

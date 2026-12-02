@@ -561,6 +561,14 @@ export async function runInit(root, argv, invokedCwd = null) {
       `| ${codeRoot}/ (on demand) |`,
     );
   }
+  const routingRel = "docs/routing.md";
+  let routingContent = await readMaybe(path.join(baselineDir, routingRel));
+  if (routingContent !== null) {
+    if (!opts.findings) routingContent = stripFindings(routingContent);
+    if (codeRoot && codeRoot !== "repo") {
+      routingContent = routingContent.replace("| repo/ (on demand) |", `| ${codeRoot}/ (on demand) |`);
+    }
+  }
   const inventory = await inventoryTree(baselineDir, root, { exclude: treeExcludes });
   const mapPath = path.join(root, "state", "map.md");
   try {
@@ -654,6 +662,7 @@ export async function runInit(root, argv, invokedCwd = null) {
   try {
     if (skillSelection !== null) await prewrite(SKILL_SELECTION_REL, skillSelection);
     if (!opts.noPhases) await prewrite("state/phases.md", phasesContent);
+    if (routingContent !== null) await prewrite(routingRel, routingContent);
     if (!opts.findings) {
       const convRaw = await fs.readFile(
         path.join(baselineDir, "docs", "conventions.md"),

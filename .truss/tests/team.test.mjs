@@ -6,7 +6,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { runInit, InitError } from '../lib/commands/init.mjs'
-import { enableTeam, runTeam, TeamError, SECTION2_ROWS, SECTION6_ROW, GITATTRIBUTES_LINE } from '../lib/commands/team.mjs'
+import { enableTeam, runTeam, TeamError, SECTION2_ROWS, GITATTRIBUTES_LINE } from '../lib/commands/team.mjs'
 import { runCi, ciState, CiError } from '../lib/commands/ci.mjs'
 import {
   parseTeam, parseLinksFile, focusFileProblems, htAddressees, normalizeLogin, focusFileFor, isTeamMode,
@@ -136,9 +136,9 @@ describe('init --team / team enable', () => {
     const root = await teamRoot()
     assert.match(await read(root, 'state/team.md'), /^- @alex — /m)
     const agents = await read(root, 'AGENTS.md')
-    for (const row of SECTION2_ROWS) assert.ok(agents.includes(row), row)
-    assert.ok(agents.includes(SECTION6_ROW))
-    assert.match(agents, /^2\. `state\/current\.md`.*state\/current\//m)
+    const routing = await read(root, 'docs/routing.md')
+    for (const row of SECTION2_ROWS) assert.ok(routing.includes(row), row)
+    assert.match(agents, /In team mode.*state\/personal\.md/)
     assert.ok((await read(root, '.gitattributes')).includes(GITATTRIBUTES_LINE))
 
     const ctx = await loadWorkspace(root)
@@ -154,9 +154,9 @@ describe('init --team / team enable', () => {
 
   it('enable is idempotent: a second run changes no file', async () => {
     const root = await teamRoot()
-    const before = await Promise.all(['AGENTS.md', 'state/team.md', '.gitattributes'].map(r => read(root, r)))
+    const before = await Promise.all(['AGENTS.md', 'docs/routing.md', 'state/team.md', '.gitattributes'].map(r => read(root, r)))
     await enableTeam(root, { as: '@alex' })
-    const after = await Promise.all(['AGENTS.md', 'state/team.md', '.gitattributes'].map(r => read(root, r)))
+    const after = await Promise.all(['AGENTS.md', 'docs/routing.md', 'state/team.md', '.gitattributes'].map(r => read(root, r)))
     assert.deepEqual(after, before)
   })
 
@@ -169,16 +169,13 @@ describe('init --team / team enable', () => {
     assert.deepEqual(teamIds(await runChecks(root)), [])
   })
 
-  it('keeps CRLF line endings in AGENTS.md', async () => {
+  it('keeps CRLF line endings in the routing table', async () => {
     const root = await makeRoot()
     await quiet(() => runInit(root, ['--name', 'X', '--lang', 'English']))
-    await write(root, 'AGENTS.md', (await read(root, 'AGENTS.md')).replace(/\r?\n/g, '\r\n'))
+    await write(root, 'docs/routing.md', (await read(root, 'docs/routing.md')).replace(/\r?\n/g, '\r\n'))
     await enableTeam(root, { as: 'alex' })
-    const text = await read(root, 'AGENTS.md')
-    // The lines enable adds carry the file's CRLF. (The generated preferences
-    // block is rewritten by writeBlock, the same writer `truss set` uses.)
-    for (const row of [...SECTION2_ROWS, SECTION6_ROW]) assert.ok(text.includes(row + '\r\n'), row)
-    assert.match(text, /state\/personal\.md, your human.s own notes \(this clone only\)\.\r\n/)
+    const text = await read(root, 'docs/routing.md')
+    for (const row of SECTION2_ROWS) assert.ok(text.includes(row + '\r\n'), row)
   })
 
   it('team enable --as without a value is an error, not a fallback', async () => {
@@ -257,8 +254,8 @@ describe('TM checks', () => {
 
   it('TM-03 reports team mode without the findings channel', async () => {
     const root = await teamRoot()
-    const agents = await read(root, 'AGENTS.md')
-    await write(root, 'AGENTS.md', agents.split('\n').filter(l => !l.includes('state/truss-findings.md')).join('\n'))
+    const routing = await read(root, 'docs/routing.md')
+    await write(root, 'docs/routing.md', routing.split('\n').filter(l => !l.includes('state/truss-findings.md')).join('\n'))
     assert.equal(tm(await runChecks(root), 'TM-03').length, 1)
   })
 

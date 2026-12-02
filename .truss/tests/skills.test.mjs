@@ -409,7 +409,8 @@ describe('group descriptions', () => {
     for (const row of rows) {
       assert.ok(GROUP_INFO[row.group], `group '${row.group}' needs a GROUP_INFO line — init shows it`)
       if (row.kind === 'plugin') assert.equal(row.tokens, null)
-      else assert.ok(row.tokens > 0, `${row.group} costs something`)
+      else if (row.kind === 'core') assert.ok(row.tokens > 0, `${row.group} is visible`)
+      else assert.equal(row.tokens, 0, `${row.group} is manual`)
     }
     assert.deepEqual(rows.filter(row => row.kind === 'core').map(row => row.group), CORE_GROUPS)
   })
@@ -422,7 +423,7 @@ describe('group descriptions', () => {
     try { await runInit(root, ['--name', 'Report', '--lang', 'English']) } finally { console.log = log }
     const out = logs.join('\n')
     assert.match(out, /Not installed — add any time with: node \.truss\/bin\/truss\.mjs skills add <group>/)
-    assert.match(out, /seo\s+9 skills, ~\d+ tokens\s+being found/)
+    assert.match(out, /seo\s+9 skills, manual\s+being found/)
     assert.match(out, /design\s+plugin\s+Claude Code plugin impeccable/)
     assert.doesNotMatch(out, /^\s+slop\s+3 skills/m, 'the installed core is not offered again')
   })

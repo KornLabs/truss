@@ -3,6 +3,7 @@ name: code-database-migrations
 description: "Safe, reversible database migration patterns: forward-only production changes, expand-contract zero-downtime renames, concurrent indexes, batched backfills, and per-tool workflows for PostgreSQL, Prisma, Drizzle, Kysely, Django, and golang-migrate. Use when writing a schema or data migration, adding a column or index to a large table, planning a rollback, or preparing a zero-downtime deploy."
 metadata:
   origin: ECC
+disable-model-invocation: true
 ---
 <!-- Source: affaan-m/ECC (MIT) - imported 2026-10-23 - upstream name `database-migrations`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

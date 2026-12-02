@@ -389,8 +389,9 @@ truss doctor --fix-prompt # print a copyable remediation prompt for an agent
 `--json` writes to **stdout** as well as to the file, so `truss doctor --json |
 jq '.findings'` works. Besides the findings, the report carries `bootContext`:
 the size of every boot file (`words`, `tokens`, `chars`), the totals, and the warn
-band it is judged against (`warnTokens`, `warnSource`: `default` or `profile`,
-see [`ack`](#ack)), measured exactly as `CX-01` measures. Tokens are rounded per
+limits used by `CX-01`. Router reports include `warnSource: "router"`,
+`errorTokens`, `routerTokens` and `currentTokens`. Skill metadata rows carry
+`kind: "skill-metadata"`. Legacy reports keep their `default` or `profile` warn source. Tokens are rounded per
 file, so they need not add up to `tokens`; `chars` is the string length. The
 field is missing from the report of a folder that is not a workspace yet, and
 `null` if the measurement itself failed. The note naming the written path goes to stderr, which
@@ -435,15 +436,16 @@ run.
 truss render
 ```
 
-The index is what AGENTS.md §1 loads every session: one bold list item per
-decision, carrying its title and its status, with the bodies opened on demand —
-the ones a task touches, and all of them before a decision is made or proposed.
-It is a plain workspace file — commit it. An entry whose body is incomplete is
-still indexed rather than dropped. Missing the file entirely is not an error
-(`ST-10` reports it as info); an index that disagrees with the decision bodies
-is a warning, because §1 then feeds every session a decision log that no longer
-exists. Adding the file changes what `state/map.md` should contain, so run
-`truss map` after the first `render` that creates it.
+The index is on demand. Each generated line carries a title and status. Commit
+the generated file when it changes. `ST-10` reports a missing or stale index.
+
+### `decisions find`
+
+Use `truss decisions find "<query>" [--limit <count>]` to search active titles,
+decision text and status fields. A decision ID selects its own entry, including
+an archived file named by that ID. Output includes the total match count and the
+body path. The default limit is 10 and the maximum is 25. The command reads
+both the split decision directory and the legacy single-file format.
 
 Without `state/phases.md` the command is not an error: the workspace has no phase
 model, so `render` writes the one-line no-phases notice into the block and exits
@@ -581,7 +583,15 @@ warning naming their replacement, never as an error.
 
 ## `ack`
 
-Record that the mandatory boot context (AGENTS.md §1 load order) was read through
+The short router uses hard caps of **2,500** estimated tokens in total,
+**1,500** for `AGENTS.md` and **500** for `state/current.md`. The total includes
+§1, current phase reads, the largest team-member focus file, personal notes for
+the current clone, local Claude instructions and visible local Truss skill
+metadata. It counts local imports once. Global tools, plugins and host memory
+are outside this workspace estimate. A budget overrun is a `CX-01` error and
+cannot be acknowledged away.
+
+Legacy workspaces can record that the mandatory boot context was read through
 and judged lean at its current size.
 
 ```bash
@@ -608,7 +618,7 @@ The record lives in `.truss/out/context-ack.json`, gitignored like `doctor.json`
 it is a local reading judgement, not a project fact, so it costs zero boot tokens
 and a fresh clone correctly starts unreviewed.
 
-**A lower band for one workspace.** A project whose sessions or subagents run on
+**A lower band for a legacy workspace.** A project whose sessions or subagents run on
 small local models can set its own warn band in `state/profile.md`:
 
 ```

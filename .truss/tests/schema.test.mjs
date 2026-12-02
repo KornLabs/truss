@@ -266,19 +266,13 @@ describe('the fallback keeps an unmigrated workspace working', () => {
 })
 
 describe('docs and code cannot drift apart', () => {
-  it('init ships the schema, and AGENTS.md names exactly the classes it defines', async () => {
+  it('init keeps the class definitions in the schema and routes agents to it', async () => {
     const root = await initWorkspace('truss-schema-ship-')
     assert.ok(await exists(root, SCHEMA_REL))
 
-    const { ids } = await loadSchema(root)
     const agents = await read(root, 'AGENTS.md')
-    const named = [...agents.matchAll(/\b([A-Z]{1,4})-NNN\b/g)].map(m => m[1])
-    for (const id of ids) {
-      assert.ok(named.includes(id), `AGENTS.md never mentions ${id}-NNN`)
-    }
-    for (const id of new Set(named)) {
-      assert.ok(ids.includes(id), `AGENTS.md names ${id}-NNN but docs/schema.md has no such class`)
-    }
+    assert.match(agents, /docs\/schema\.md/)
+    assert.equal((await loadSchema(root)).source, 'workspace')
   })
 
   it('RF-02 names the file the schema names, not a path that moved (D-087)', async () => {

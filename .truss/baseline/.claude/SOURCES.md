@@ -155,11 +155,15 @@ no unrelated secrets there if you switch it on. The design-database search is lo
 
 ## Skills already installed globally
 
-Claude Code loads skills from `~/.claude/skills` **and** from the project. A skill
-present in both appears twice and costs its frontmatter twice. `truss init` and
+Optional copied skills use `disable-model-invocation: true`. Open them with
+`/name`. Only the shorter descriptions of the `slop` core are visible by default.
+Plugin and global listings follow their installation settings.
+
+Claude Code discovers skills in `~/.claude/skills` and the project. `truss init` and
 `truss skills add` therefore compare each skill they are about to install against
-`~/.claude/skills/*` (symlinks resolved) by name — the baseline name, or the upstream
-name above together with an identical `description:` — and plugin groups against
+`~/.claude/skills/*` (symlinks resolved) by name. An upstream-name match also
+requires an identical description or a match against the stored hash of the
+original upstream description. Plugin groups are compared against
 `enabledPlugins` in `~/.claude/settings.json`.
 
 - **Solo workspace:** a match is skipped and recorded under `skippedGlobal` in

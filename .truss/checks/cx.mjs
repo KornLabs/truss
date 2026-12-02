@@ -43,11 +43,11 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { CONTEXT_FILES, TOKENS_PER_WORD, WARN_TOKENS, ERROR_TOKENS, MIN_BUDGET_TOKENS, toTokens, measureBootContext, warnTokensFor } from '../lib/context-budget.mjs'
+import { CONTEXT_FILES, TOKENS_PER_WORD, WARN_TOKENS, ERROR_TOKENS, MIN_BUDGET_TOKENS, HARD_BOOT_TOKENS, MAX_ROUTER_TOKENS, MAX_CURRENT_TOKENS, toTokens, measureBootContext, warnTokensFor } from '../lib/context-budget.mjs'
 import { ackVerdict } from '../lib/context-ack.mjs'
 
 export const meta = [
-  { id: 'CX-01', severity: 'W', title: 'mandatory Truss boot metadata exceeds the token budget', description: `Excludes task-selected domain/source context; W ≥ ${WARN_TOKENS} (or a lower boot-budget in state/profile.md, D-136), E ≥ ${ERROR_TOKENS} token-equivalent (words × 1.5)` },
+  { id: 'CX-01', severity: 'W', title: 'mandatory Truss boot metadata exceeds the token budget', description: `Router: E above ${HARD_BOOT_TOKENS} total, ${MAX_ROUTER_TOKENS} router or ${MAX_CURRENT_TOKENS} current.md. Legacy: W ≥ ${WARN_TOKENS}, E ≥ ${ERROR_TOKENS} (words × 1.5)` },
   { id: 'CX-03', severity: 'I', title: 'boot-budget in state/profile.md is not usable', description: `A workspace may lower the CX-01 warn band with \`boot-budget: <tokens>\` (${MIN_BUDGET_TOKENS} ≤ n < ${WARN_TOKENS}, D-136); anything else is ignored, and said so instead of silently` },
   { id: 'CX-02', severity: 'I', title: 'the boot list could not be read from AGENTS.md §1', description: 'CX-01 then measures the shipped six-file list instead of what this workspace actually loads — info, because a §1 the parser does not recognise is a shape it has not seen, not a broken workspace (D-081)' },
 ]
@@ -69,6 +69,31 @@ export async function run(ctx) {
       try { return await fs.readFile(path.join(ctx.root, rel), 'utf8') } catch { return null }
     },
   )
+  if (boot.router) {
+    if (!boot.ok) {
+      findings.push({
+        id: 'CX-02', severity: 'E', file: 'AGENTS.md',
+        message: `The router's mandatory load section is invalid (${boot.reason})`,
+        fix: 'Keep the “## 1 Boot” heading and list mandatory files in backticks including state/current.md.',
+      })
+    }
+    const size = file => toTokens(counted.find(item => item.file === file)?.words ?? 0)
+    const over = [
+      ['boot total', tokens, HARD_BOOT_TOKENS],
+      ['AGENTS.md', size('AGENTS.md'), MAX_ROUTER_TOKENS],
+      ['state/current.md', size('state/current.md'), MAX_CURRENT_TOKENS],
+    ].filter(([, measured, limit]) => measured > limit)
+    if (over.length) {
+      const breakdown = [...counted].sort((a, b) => b.words - a.words).slice(0, 5)
+        .map(item => `${item.file} ≈${toTokens(item.words)}`).join(', ')
+      findings.push({
+        id: 'CX-01', severity: 'E', file: 'AGENTS.md',
+        message: `Boot budget exceeded: ${over.map(([label, measured, limit]) => `${label} ≈${measured}/${limit}`).join(', ')}. Largest entries: ${breakdown}`,
+        fix: 'Move task-specific reads out of boot, shorten the live snapshot, or make optional skills manual. See .truss/docs/rituals/cleanup.md.',
+      })
+    }
+    return findings
+  }
 
   // The warn band this workspace is judged against: the default, or a lower one
   // the workspace set for itself (D-136). The error band never moves.

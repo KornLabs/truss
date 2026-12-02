@@ -3,6 +3,7 @@ name: code-deployment-patterns
 description: Deployment workflows, CI/CD pipeline patterns, Docker containerization, health checks, rollback strategies, and production readiness checklists for web applications. Use when setting up CI/CD, containerizing an app, or checking production readiness before a release.
 metadata:
   origin: ECC
+disable-model-invocation: true
 ---
 <!-- Source: affaan-m/ECC (MIT) - imported 2026-10-23 - upstream name `deployment-patterns`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

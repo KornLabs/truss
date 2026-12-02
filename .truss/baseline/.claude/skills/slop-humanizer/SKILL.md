@@ -1,12 +1,9 @@
 ---
 name: slop-humanizer
-description: |
-  Rewrite AI-sounding text so it reads like the writer without changing what it says.
-  Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line
-  closers, staged openers, forced triads, dashes everywhere, inflated claims, sales
-  language, stock AI words, bold labels, or filler. Based on Wikipedia's "Signs of AI writing."
+description: "Edit AI-sounding prose to read like the writer. Check filler, stock phrases, forced contrasts and inflated claims while preserving meaning and voice."
 license: MIT
 metadata:
+  truss-upstream-description-sha256: 226fad880968101ed5d1cb8fb409a61d62a8a810d0cfab52f1a253b7e2bb379c
   version: "3.1.0"
 ---
 <!-- Source: blader/humanizer (MIT) - imported 2026-10-25 - upstream name `humanizer`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->

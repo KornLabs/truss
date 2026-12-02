@@ -366,13 +366,14 @@ code{background:#eee;padding:2px 6px;border-radius:4px;font-size:14px}</style></
       })
       const band = budget.warnTokensFor(ctx)
       bootContext = {
-        files: measured.counted.map(c => ({ file: c.file, words: c.words, tokens: budget.toTokens(c.words), chars: c.chars })),
+        files: measured.counted.map(c => ({ file: c.file, words: c.words, tokens: budget.toTokens(c.words), chars: c.chars, ...(c.kind ? { kind: c.kind } : {}) })),
         words: measured.words,
         tokens: measured.tokens,     // from the word total; per-file tokens are rounded each
         chars: measured.counted.reduce((s, c) => s + c.chars, 0),
         warnTokens: band.warn,
         warnSource: band.source,     // 'default' or 'profile' (boot-budget in state/profile.md)
-        errorTokens: budget.ERROR_TOKENS,
+        errorTokens: measured.boot.router ? budget.HARD_BOOT_TOKENS : budget.ERROR_TOKENS,
+        ...(measured.boot.router ? { routerTokens: budget.MAX_ROUTER_TOKENS, currentTokens: budget.MAX_CURRENT_TOKENS } : {}),
         list: measured.boot.ok ? 'section-1' : 'fallback',
       }
     } catch { bootContext = null }
@@ -580,9 +581,13 @@ async function runAck(args) {
   const { measureBootContext, warnTokensFor, ERROR_TOKENS } = await import('../lib/context-budget.mjs')
   const ctx = await loadWorkspace(root)
   const { warn: WARN_TOKENS } = warnTokensFor(ctx)
-  const { tokens } = await measureBootContext(ctx, async (rel) => {
+  const { tokens, boot } = await measureBootContext(ctx, async (rel) => {
     try { return await fs.readFile(path.join(root, rel), 'utf8') } catch { return null }
   })
+  if (boot.router) {
+    console.error('truss ack: the router has a hard boot budget. Run truss doctor to see which entries to trim.')
+    await exitFlushed(1)
+  }
 
   if (tokens < WARN_TOKENS) {
     console.log(`truss ack: boot context ≈ ${tokens} tokens — already under the ${WARN_TOKENS} warn threshold, nothing to acknowledge.`)
@@ -804,6 +809,10 @@ const HANDLERS = {
     const { runSplitDecisions } = await import('../lib/commands/split-decisions.mjs')
     return runSplitDecisions(root, args)
   },
+  decisions: async (args) => {
+    const { runDecisionFind } = await import('../lib/decisions-index.mjs')
+    return runDecisionFind(root, args)
+  },
   set:       (args) => runSet(args[0], args[1]),
   unset:     (args) => runUnset(args[0]),
   ack:       (args) => runAck(args),
@@ -840,7 +849,7 @@ const HANDLERS = {
 }
 
 // init/phase surface user-facing fatals as a throw → exit code 2.
-const THROWS_TO_EXIT_2 = new Set(['init', 'upgrade', 'phase', 'skills', 'split-decisions', 'team', 'ci', 'sync', 'sessions', 'update'])
+const THROWS_TO_EXIT_2 = new Set(['init', 'upgrade', 'phase', 'skills', 'split-decisions', 'decisions', 'team', 'ci', 'sync', 'sessions', 'update'])
 
 if (!command || ['help', '--help', '-h'].includes(command)) {
   showHelp(); await exitFlushed(0)

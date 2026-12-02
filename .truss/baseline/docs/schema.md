@@ -66,10 +66,9 @@ cannot appear in one and be missing from the other.
 
 ## Boot and aging
 
-What each class costs at session start, and what makes an entry leave:
+When to read records and when to archive them:
 
-- **D** — the boot loads `state/decisions-index.md` (title and status per entry),
-  never the bodies. An entry leaves the boot when its file moves to
+- **D** — use `truss decisions find` or the on-demand index. An entry leaves the active register when its file moves to
   `archive/decisions/`, and it may do that once a check, a test, a convention or
   the file structure carries its consequence. Supersede, never delete.
 - **OD** — loaded when the task touches an open question. An OD is *removed* when

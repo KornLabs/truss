@@ -67,10 +67,12 @@ async function readFile(absPath) {
  *   - onDemand: true if "(on demand)" in rawPath or explicitly on-demand
  *   - summary: true if this is a summary row (contents not individually table-managed)
  */
-export function parseStructureTable(lines) {
+export const ROUTING_REL = 'docs/routing.md'
+
+export function parseStructureTable(lines, standalone = false) {
   // Find the §2 heading
-  const sectionStart = lines.findIndex(l => /^## 2\s/.test(l));
-  if (sectionStart === -1) return [];
+  const sectionStart = standalone ? -1 : lines.findIndex(l => /^## 2\s/.test(l));
+  if (!standalone && sectionStart === -1) return [];
 
   // Find next ## heading
   let sectionEnd = lines.length;
@@ -82,7 +84,7 @@ export function parseStructureTable(lines) {
   let tableStarted = false;
   let headerSkipped = false;
 
-  for (let i = sectionStart; i < sectionEnd; i++) {
+  for (let i = sectionStart + 1; i < sectionEnd; i++) {
     const line = lines[i];
 
     // Separator rows (|---|...|) are part of the table — skip but don't break
@@ -138,6 +140,14 @@ export function parseStructureTable(lines) {
   return tableRows;
 }
 
+export async function loadRouting(root, agentsLines = []) {
+  const legacy = parseStructureTable(agentsLines)
+  if (legacy.length > 0) return { rel: 'AGENTS.md', rows: legacy }
+
+  const doc = await readFile(path.join(root, ROUTING_REL))
+  return { rel: ROUTING_REL, rows: doc ? parseStructureTable(doc.lines, true) : [], content: doc?.content }
+}
+
 // Summary-row directories (§3): their contents are not individually table-managed,
 // so doctor only checks existence/non-emptiness, not each child path.
 // Canonical form = bare directory names (no trailing slash). Single source of
@@ -174,17 +184,16 @@ export async function loadWorkspace(root) {
   // ── Load AGENTS.md ────────────────────────────────────────────────────────
   const agentsRaw = await readFile(resolve('AGENTS.md'));
 
-  let structureTable = [];
   let blocks = new Map();
   let agentsLinks = [];
   let agentsHeadings = [];
 
   if (agentsRaw) {
-    structureTable = parseStructureTable(agentsRaw.lines);
     blocks = parseBlocks(agentsRaw.lines);
     agentsLinks = parseAllLinks(agentsRaw.lines);
     agentsHeadings = parseHeadings(agentsRaw.lines);
   }
+  const { rel: routingFile, rows: structureTable } = await loadRouting(root, agentsRaw?.lines)
 
   // ── Load the entry-class schema ──────────────────────────────────────────
   // Before any file is parsed: which XX-NNN tokens are structured IDs at all is
@@ -371,6 +380,7 @@ export async function loadWorkspace(root) {
     root,
     schema,          // { classes, ids, source, rel, problems } — docs/schema.md (D-079)
     structureTable,
+    routingFile,
     blocks,          // Map<id, BlockInfo> from AGENTS.md
     contextAck,      // { version, acks: { 'CX-01': { tokens, date, note? } } } | null
     phases,          // { frontmatter, ordered, defs, stat }

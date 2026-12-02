@@ -2,6 +2,7 @@
 name: code-webapp-testing
 description: Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.
 license: Complete terms in LICENSE.txt
+disable-model-invocation: true
 ---
 <!-- Source: anthropics/skills (Apache-2.0) - imported 2026-10-23 - upstream name `webapp-testing`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
 

@@ -36,29 +36,18 @@ Die nächste Session setzt exakt dort an. Truss baut auf der offenen [AGENTS.md]
 Das Herz der Boot-Datei ist ihre Load-Order. Das ist der echte §1, den ein Agent sieht: [`AGENTS.md`](.truss/baseline/AGENTS.md):
 
 ```text
-## 1 Load order
+## 1 Boot
 
-1. This file — fully, every session.
-2. `state/current.md` — focus, next actions, blockers.
-3. `VISION.md` — once per session.
-4. `state/profile.md` — project language, tools, style.
-5. `state/decisions-index.md` — always: every decision's title and status.
-   Then the bodies your task touches (`state/decisions/D-NNN.md`), and all of
-   them before making or proposing any decision. `state/open-decisions.md`
-   when the task touches an open question.
-6. The phase block's read list, then the one domain file your task belongs to.
-
-Load the smallest context that can answer the task. Stop as soon as it is
-unambiguous.
+Read this router, `state/current.md` and the active phase's read list.
 ```
 
 ## Was Truss dir bringt
 
-**Ein Projekt, das sich erinnert:** `VISION.md` ist der Anker — Problem, Idee, Prinzipien, Constraints —, von jedem Agenten einmal pro Session gelesen. Rolle und Ziel des Projekts hängen damit nie von deinem Prompt ab. Drumherum halten State-Dateien den aktuellen Fokus, jede Entscheidung samt Begründung, offene Fragen und die Phase, in der du bist — jede in ihrer eigenen Datei mit definierter Form. Eine Entscheidung wird supersedet, nie gelöscht: Du kannst nachvollziehen, warum das Projekt so ist, wie es ist.
+**Ein Projekt, das sich erinnert:** `VISION.md` ist der Anker — Problem, Idee, Prinzipien, Constraints — für Fragen zur Produktausrichtung. Drumherum halten State-Dateien den aktuellen Fokus, jede Entscheidung samt Begründung, offene Fragen und die Phase, in der du bist — jede in ihrer eigenen Datei mit definierter Form. Eine Entscheidung wird supersedet, nie gelöscht: Du kannst nachvollziehen, warum das Projekt so ist, wie es ist.
 
-**Ein Agent, der weiß, wo alles liegt:** Die Routing-Tabelle der Boot-Datei und eine generierte `state/map.md` (mit Token-Schätzung pro Datei) sagen dem Agenten, welche Datei was enthält. Er öffnet, was die Aufgabe braucht, und sonst nichts — statt das Repo in jeder Session neu zu scannen.
+**Ein Agent, der weiß, wo alles liegt:** Die Routing-Tabelle in `docs/routing.md` und eine generierte `state/map.md` (mit Token-Schätzung pro Datei) sagen dem Agenten, welche Datei was enthält. Er öffnet, was die Aufgabe braucht, und sonst nichts — statt das Repo in jeder Session neu zu scannen.
 
-**Sessions, die bei der Aufgabe bleiben:** Das Pflicht-Boot-Set liegt bei etwa 3,2k Tokens; alles Weitere lädt nur bei Bedarf. Das Fenster bleibt frei für die eigentliche Arbeit — Sessions leben länger, degradieren später und kosten weniger.
+**Sessions, die bei der Aufgabe bleiben:** `doctor` prüft beim kurzen Router eine feste Grenze von 2.500 geschätzten Boot-Tokens. Entscheidungen, Vision und Profil sind bei Bedarf verfügbar. Das Fenster bleibt frei für die eigentliche Arbeit — Sessions leben länger, degradieren später und kosten weniger.
 
 **Präferenzen einmal gesetzt statt in jedem Prompt wiederholt:** Wie kritisch soll der Agent mit deinem Input umgehen? Bei Unklarheit nachfragen oder selbst eine Lösung wählen? Subagenten frei einsetzen, erst nach Rückfrage oder gar nicht? Nichts ist voreingestellt, dein KI-Tool verhält sich also wie immer, bis du etwas änderst. Einmal setzen (`truss set`), mit `truss unset` wieder entfernen, und jede künftige Session hält sich daran.
 

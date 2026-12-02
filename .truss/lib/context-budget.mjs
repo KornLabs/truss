@@ -14,7 +14,14 @@
 // word-based factor beats the "chars ÷ 4" rule of thumb for this corpus. The
 // estimate is GPT-class-calibrated and slightly optimistic for Claude.
 
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { visibleTrussSkills } from './skill-metadata.mjs'
+
 export const TOKENS_PER_WORD = 1.5
+export const HARD_BOOT_TOKENS = 2500
+export const MAX_ROUTER_TOKENS = 1500
+export const MAX_CURRENT_TOKENS = 500
 
 // Boot-metadata budget bands (token-equivalent). Recalibrated 2026-07-24 against
 // measured projects instead of the empty template — the old 9k/15k bands were
@@ -63,6 +70,8 @@ export const CONTEXT_FILES = [
 
 /** A §1 mention that is a shape, not a file: templates, globs, placeholders. */
 const PLACEHOLDER_PATH = /NNN|[<>*?]|\.\.\./
+const ROUTER_BOOT_HEADING = /^##\s+1\s+Boot\s*$/
+const ROUTER_FILES = ['AGENTS.md', 'state/current.md']
 
 /**
  * The boot files AGENTS.md §1 actually names, in load order.
@@ -85,7 +94,12 @@ const PLACEHOLDER_PATH = /NNN|[<>*?]|\.\.\./
  * @returns {{files: string[], ok: boolean, reason: string|null}}
  */
 export function bootFilesFrom(lines) {
-  const off = (reason) => ({ files: [...CONTEXT_FILES], ok: false, reason })
+  const off = (reason, router = false) => ({
+    files: [...(router ? ROUTER_FILES : CONTEXT_FILES)],
+    ok: false,
+    reason,
+    ...(router ? { router } : {}),
+  })
   if (!Array.isArray(lines) || lines.length === 0) return off('no-agents-md')
 
   // `(\s|$)` and not just `\s`: a heading written as a bare `## 1` is a plausible
@@ -93,6 +107,7 @@ export function bootFilesFrom(lines) {
   // could only clear by renaming its heading — the unclearable-finding trap.
   const start = lines.findIndex((l) => /^##\s+1(\s|$)/.test(l.trimEnd()))
   if (start === -1) return off('no-section-1')
+  const router = ROUTER_BOOT_HEADING.test(lines[start])
   let end = lines.length
   for (let i = start + 1; i < lines.length; i++) {
     if (/^##\s/.test(lines[i])) { end = i; break }
@@ -116,8 +131,9 @@ export function bootFilesFrom(lines) {
 
   // Three is "§1 named the file itself plus at least two others" — below that
   // the section did not parse as a load order at all.
-  if (files.length < 3) return off('too-few-paths')
-  return { files, ok: true, reason: null }
+  if (router && !seen.has('state/current.md')) return off('missing-current', router)
+  if (!router && files.length < 3) return off('too-few-paths')
+  return { files, ok: true, reason: null, ...(router ? { router } : {}) }
 }
 
 export const wordCount = (content) => (content.trim().match(/\S+/g) || []).length
@@ -162,6 +178,7 @@ export function bootBudgetFrom(profile) {
  * @returns {{warn: number, source: 'default'|'profile', invalid: string|null}}
  */
 export function warnTokensFor(ctx) {
+  if (isRouterWorkspace(ctx)) return { warn: HARD_BOOT_TOKENS, source: 'router', invalid: null }
   const b = bootBudgetFrom(ctx?.files?.get('state/profile.md')?.content)
   if (b.value != null) return { warn: b.value, source: 'profile', invalid: null }
   return { warn: WARN_TOKENS, source: 'default', invalid: b.valid ? null : b.raw }
@@ -175,6 +192,78 @@ export function phaseReadTargets(phases) {
   const def = currentId ? phases?.defs?.get(currentId) : null
   if (!def?.read) return []
   return def.read.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean)
+}
+
+function isRouterWorkspace(ctx, boot = bootFilesFrom(ctx?.files?.get('AGENTS.md')?.lines)) {
+  return Boolean(boot.router || (ctx?.routingFile === 'docs/routing.md' && ctx.structureTable?.length))
+}
+
+function importPaths(text) {
+  const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '').replace(/`[^`\n]*`/g, '')
+  return [...prose.matchAll(/(?:^|[\s(])@((?:\\ |[^\s`<>()[\]{}])*)/g)]
+    .map(match => match[1].replace(/\\ /g, ' ').replace(/[,.!?]+$/, ''))
+    .filter(rel => rel && !rel.startsWith('~') && !path.isAbsolute(rel))
+}
+
+function workspaceFile(root, rel) {
+  const target = path.resolve(root, rel)
+  const relative = path.relative(root, target)
+  return relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative) ? null : target
+}
+
+async function routerContext(ctx, boot, readOutside) {
+  const counted = []
+  const seen = new Map()
+  const root = ctx?.root ? await fs.realpath(ctx.root) : null
+  const files = ctx?.files
+  const add = async (rel, depth = -1) => {
+    const normalized = path.posix.normalize(rel)
+    if (normalized === '..' || normalized.startsWith('../') || path.isAbsolute(normalized)) return
+    let identity = normalized
+    if (root) {
+      const target = workspaceFile(root, normalized)
+      if (!target) return
+      try {
+        const real = await fs.realpath(target)
+        if (!workspaceFile(root, real)) return
+        identity = real
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
+    }
+    const previous = seen.get(identity)
+    if (previous !== undefined && (depth < 0 || (previous >= 0 && previous <= depth))) return
+    seen.set(identity, depth)
+    const content = files?.get(normalized)?.content ?? await readOutside?.(normalized)
+    if (content == null) return
+    if (previous === undefined) counted.push({ file: normalized, words: wordCount(content), chars: content.length })
+    if (depth < 0 || depth === 5) return
+    for (const imported of importPaths(content)) {
+      await add(path.posix.join(path.posix.dirname(normalized), imported), depth + 1)
+    }
+  }
+
+  const required = boot.router ? boot.files : ROUTER_FILES
+  const phaseFiles = phaseReadTargets(ctx?.phases)
+  await add('AGENTS.md', 0)
+  for (const rel of new Set([...required, ...phaseFiles])) await add(rel)
+  for (const rel of ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']) await add(rel, 0)
+
+  if (files?.has('state/team.md')) {
+    await add('state/personal.md')
+    const focus = [...files].filter(([rel]) => /^state\/current\/[^/]+\.md$/.test(rel))
+      .sort((a, b) => wordCount(b[1].content) - wordCount(a[1].content))
+    if (focus.length) await add(focus[0][0])
+  }
+
+  if (root) {
+    for (const { rel, metadata } of await visibleTrussSkills(root)) {
+      counted.push({ file: rel, words: wordCount(metadata), chars: metadata.length, kind: 'skill-metadata' })
+    }
+  }
+  const words = counted.reduce((sum, item) => sum + item.words, 0)
+  const routerBoot = boot.router ? boot : { ...boot, ok: false, reason: 'missing-router-boot-section', router: true }
+  return { counted, words, tokens: toTokens(words), boot: routerBoot, bootFiles: counted.map(item => item.file), priorSet: new Set(required) }
 }
 
 /**
@@ -196,6 +285,8 @@ export function phaseReadTargets(phases) {
  *                    bootFiles: string[], priorSet: Set<string>}>}
  */
 export async function measureBootContext(ctx, readOutside) {
+  const boot = bootFilesFrom(ctx?.files?.get('AGENTS.md')?.lines ?? [])
+  if (isRouterWorkspace(ctx, boot)) return routerContext(ctx, boot, readOutside)
   const counted = []
   const seen = new Set()
   const add = (rel, content) => {
@@ -204,7 +295,6 @@ export async function measureBootContext(ctx, readOutside) {
     counted.push({ file: rel, words: wordCount(content), chars: content.length })
   }
 
-  const boot = bootFilesFrom(ctx?.files?.get('AGENTS.md')?.lines ?? [])
   // §1 may only ADD to the shipped set, never subtract from it. Deriving the list
   // closed one way to game the metric (split a boot file, measure less) and would
   // otherwise open a cheaper one: drop the backticks around three paths in §1 and

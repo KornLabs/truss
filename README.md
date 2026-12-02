@@ -34,29 +34,18 @@ The next session picks up exactly there. Truss builds on the open [AGENTS.md](ht
 The heart of the boot file is its load order. This is the actual §1 an agent sees, from the scaffolded [`AGENTS.md`](.truss/baseline/AGENTS.md):
 
 ```text
-## 1 Load order
+## 1 Boot
 
-1. This file — fully, every session.
-2. `state/current.md` — focus, next actions, blockers.
-3. `VISION.md` — once per session.
-4. `state/profile.md` — project language, tools, style.
-5. `state/decisions-index.md` — always: every decision's title and status.
-   Then the bodies your task touches (`state/decisions/D-NNN.md`), and all of
-   them before making or proposing any decision. `state/open-decisions.md`
-   when the task touches an open question.
-6. The phase block's read list, then the one domain file your task belongs to.
-
-Load the smallest context that can answer the task. Stop as soon as it is
-unambiguous.
+Read this router, `state/current.md` and the active phase's read list.
 ```
 
 ## What Truss gives you
 
-**A project that remembers:** `VISION.md` anchors it — problem, idea, principles, constraints — read once by every agent, every session, so the project's role and goal never depend on your prompt. Around it, state files hold the current focus, every decision with its reasoning, open questions, and the phase you are in, each in its own file with a defined shape. A decision gets superseded, never deleted: you can trace why the project is the way it is.
+**A project that remembers:** `VISION.md` anchors it — problem, idea, principles, constraints — available whenever the task concerns product direction. Around it, state files hold the current focus, every decision with its reasoning, open questions, and the phase you are in, each in its own file with a defined shape. A decision gets superseded, never deleted: you can trace why the project is the way it is.
 
-**An agent that knows where things are:** The boot file's routing table and a generated `state/map.md` (with a token estimate per file) tell the agent which file holds what. It opens what the task needs and nothing else, instead of re-scanning the repo every session.
+**An agent that knows where things are:** The routing table in `docs/routing.md` and a generated `state/map.md` (with a token estimate per file) tell the agent which file holds what. It opens what the task needs and nothing else, instead of re-scanning the repo every session.
 
-**Sessions that stay on the task:** The mandatory boot set is about 3.2k tokens; everything else loads only on demand. The window stays free for the actual work, so sessions live longer, degrade later, and cost less.
+**Sessions that stay on the task:** `doctor` enforces a ceiling of 2,500 estimated boot tokens on the short router. Decisions, vision and profile are available on demand. The window stays free for the actual work, so sessions live longer, degrade later, and cost less.
 
 **Preferences set once, not repeated in every prompt:** How critical should the agent be with your input? Ask on ambiguity or pick a solution itself? Spawn subagents freely, only after asking you, or not at all? Nothing is preset, so your AI tool keeps its own behavior until you change something. Set what you want once (`truss set`), remove it again with `truss unset`, and every future session honors it.
 

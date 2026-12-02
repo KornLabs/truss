@@ -60,7 +60,7 @@ import { promisify } from 'node:util'
 import { parseBlocks } from '../md.mjs'
 import { writeFileAtomic } from '../scaffold.mjs'
 import { isGitCheckout } from '../git.mjs'
-import { isOsJunk } from '../workspace.mjs'
+import { isOsJunk, ROUTING_REL } from '../workspace.mjs'
 import { buildExcludes, discoverGroups, droppedSelectedGroups, GROUP_INFO, GROUP_SINCE, GROUP_SUCCESSORS, readSelectedGroups, readSkippedGlobal, selectionNames } from '../skill-groups.mjs'
 import { compareVersions } from '../update-check.mjs'
 import { pluginEnabled } from '../skill-plugins.mjs'
@@ -446,6 +446,44 @@ async function assertInsideWorkspace(target, abs) {
   }
 }
 
+function routingTable(text, standalone = false) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  const section = standalone ? 0 : lines.findIndex(line => /^##\s+2\s/.test(line))
+  if (section < 0) return null
+  const stop = lines.findIndex((line, index) => index > section && /^##\s/.test(line))
+  const start = lines.findIndex((line, index) => index >= section && (stop < 0 || index < stop) && /^\|\s*Path\s*\|/i.test(line))
+  if (start < 0 || !/^\|[-: |]+\|$/.test(lines[start + 1] ?? '')) return null
+  let end = start + 2
+  while (lines[end]?.startsWith('|')) end++
+  return {
+    rows: lines.slice(start + 2, end),
+    withRows: rows => [...lines.slice(0, start + 2), ...rows, ...lines.slice(end)].join(eol),
+  }
+}
+
+function moveRoutingRows(mine, base, router, routing) {
+  const currentTable = routingTable(mine)
+  const oldTable = routingTable(base)
+  const newTable = routingTable(routing, true)
+  if (!currentTable || !oldTable || !newTable || routingTable(router)) return null
+  if (currentTable.withRows(oldTable.rows).replace(/\r\n/g, '\n') !== base.replace(/\r\n/g, '\n')) return null
+
+  const byPath = rows => new Map(rows.map(row => [row.split('|')[1].trim(), row]))
+  const current = byPath(currentTable.rows)
+  const old = byPath(oldTable.rows)
+  const next = byPath(newTable.rows)
+  if (current.size !== currentTable.rows.length || old.size !== oldTable.rows.length || next.size !== newTable.rows.length) return null
+  for (const [key, row] of old) {
+    if (!current.has(key)) next.delete(key)
+    else if (current.get(key) !== row) next.set(key, current.get(key))
+  }
+  for (const [key, row] of current) {
+    if (!old.has(key)) next.set(key, row)
+  }
+  return newTable.withRows([...next.values()])
+}
+
 /** Execute a plan. Mutates each entry's action/note to the actual outcome. */
 async function applyPlan(target, plan, baseDir, theirsDir) {
   const needsTmp = plan.some((p) => p.action === 'merge')
@@ -454,7 +492,7 @@ async function applyPlan(target, plan, baseDir, theirsDir) {
   const tmpDir = needsTmp ? await fs.mkdtemp(path.join(os.tmpdir(), 'truss-upgrade-')) : null
   try {
     for (const p of plan) {
-      if (p.action === 'skip' || p.action === 'report') continue
+      if (p.action === 'skip' || p.action === 'report' || p.action === 'written') continue
       const abs = path.join(target, p.rel)
       // One failed file must not abandon the run half-applied with a bare errno.
       try {
@@ -478,6 +516,20 @@ async function applyPlan(target, plan, baseDir, theirsDir) {
         if (p.rel === 'AGENTS.md') {
           base = alignGeneratedBlocks(mine, base)
           theirs = alignGeneratedBlocks(mine, theirs)
+          const route = plan.find(entry => entry.rel === ROUTING_REL && entry.action === 'write')
+          if (route && wellFormed(p.rel, theirs, mine)) {
+            const routing = await fs.readFile(path.join(theirsDir, ROUTING_REL), 'utf8')
+            const migrated = moveRoutingRows(mine, base, theirs, routing)
+            if (migrated !== null) {
+              await writeWorkspaceFile(target, path.join(target, ROUTING_REL), migrated)
+              route.action = 'written'
+              route.note = 'moved workspace routing rows from AGENTS.md'
+              await writeWorkspaceFile(target, abs, theirs)
+              p.action = 'merged'
+              p.note = 'adopted the short router and kept workspace routing rows'
+              continue
+            }
+          }
         }
 
         const { text, conflicts, reason } = await mergeThreeWay(tmpDir, p.rel, mine, base, theirs)

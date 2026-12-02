@@ -8,7 +8,7 @@
 
 1. Load files per AGENTS.md §1 (load order).
 2. State what you will do — one sentence. If the task is unclear, name the assumption you would act on and ask when guessing wrong would cost more than the question (AGENTS.md §4).
-3. Read state/current.md. If the focus is stale or the next list is empty, surface this and ask.
+3. Run `node .truss/bin/truss.mjs status` at session start and after compaction. Flag a stale focus and apply the active `clarify` preference when intent is unclear.
 4. If a `repo/` overlay exists, confirm its checked-out branch matches `current.md` `branch:` (run `truss status`, or `git -C repo symbolic-ref --short HEAD`). On a mismatch, apply the `branch-guard` preference: with `warn` (default) or `strict`, STOP, tell the human, and recommend `git -C repo switch <declared>` before doing branch-specific work; with `off`, just note it and continue.
 
 ### During
@@ -27,8 +27,18 @@ The per-unit write-back above is the primary mechanism; the end ritual verifies 
 
 1. Verify state/current.md matches reality: current focus, next ≤5, blockers. With a `repo/` overlay, set `branch:` to the branch the work belongs to.
 2. Route any loose ends still unrouted: unresolved open questions → open-decisions, unresolved todos → HUMAN-TODOS.md.
-3. Use `node .truss/bin/truss.mjs doctor` manually when unsure or at phase exits.
+3. If state files changed, run `node .truss/bin/truss.mjs doctor` and resolve the findings the work introduced. If the CLI is unavailable, check the touched files manually and say which verification was skipped.
 4. If `auto-commit: suggest`, propose a commit message: `<area>: <action> — <context>`.
+
+## Write-back and report
+
+Update the canonical file when a fact or decision changes. Mark superseded material and archive it with a pointer. Close an open decision through the new decision's `Closes:` field and remove the resolved briefing. Record a systemic weakness in `state/learnings.md` when found, or in the findings channel when Truss itself needs the fix.
+
+Give the reader the outcome, evidence and anything they need to act on. The workspace files carry the record for future sessions.
+
+## Phase exit
+
+When exit criteria appear met, run `node .truss/bin/truss.mjs doctor --gate`, collect its findings, write one phase-exit item in `HUMAN-TODOS.md` and stop for the human's decision. Only the human advances `current:`.
 
 ## Admission
 
@@ -57,14 +67,13 @@ Forgetting is not a cleanup campaign, it is part of writing: when you open a fil
 it carrying only what still earns its place. Relevance decides, not age — a two-year-old
 constraint that still shapes decisions stays; last week's finished detour goes.
 VISION.md and state/ are explicitly included: a superseded principle or an assumption
-the project has outgrown misleads harder than a stale domain file, because it is boot
-context. When you are unsure whether something is still relevant, say so and ask rather
+the project has outgrown can mislead a later decision. When you are unsure whether something is still relevant, say so and ask rather
 than carrying it silently for another year.
 
 **When to archive:**
 
 - A domain file exceeds ~500 lines → split the oldest / least-active section to `archive/<domain>/<topic>.md`
-- A decision is superseded (see D-NNN grammar in docs/conventions.md) → the entry stays in `state/decisions/D-NNN.md` with `Superseded-by:`; once its full text no longer informs current work, compress it in place to heading + trace lines and move the body to `archive/decisions/D-NNN.md`. Compressing makes the *body* cheaper to open; only moving the whole file to `archive/decisions/` takes the entry out of the boot, because the boot loads `state/decisions-index.md`, which carries the title either way
+- A decision is superseded (see D-NNN grammar in docs/conventions.md) → the entry stays in `state/decisions/D-NNN.md` with `Superseded-by:`; once its full text no longer informs current work, compress it in place to heading + trace lines and move the body to `archive/decisions/D-NNN.md`. Compressing makes the body cheaper to open. Moving the whole file into `archive/decisions/` removes it from the active decision register.
 - A HUMAN-TODOS.md entry is checked `[x]` and clearly settled (the next session no longer needs it) → move it — entry line and indented body — verbatim to `archive/human-todos.md`; the HT counter continues across archived entries
 - An open-decisions.md entry was decided → it is removed the moment the D-NNN (with `Closes: OD-NNN`) is written — never park a "DECIDED" tombstone; update references to point at the D-NNN instead
 
@@ -81,7 +90,7 @@ than carrying it silently for another year.
 
 1. Move the content to `archive/<path>`.
 2. In the original location, add a one-line invalidation note: `> Archived to archive/<path> on YYYY-MM-DD — [reason].`
-3. Update the §2 table in AGENTS.md if the original file is removed.
+3. Update the structure table in [routing.md](routing.md) if the original file is removed.
 
 **Never silently drop content.** If it existed and mattered, the trace must remain.
 

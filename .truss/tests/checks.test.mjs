@@ -372,7 +372,7 @@ describe('SY-09 decisions.md read cost', () => {
     // The threshold is derived, not set: boot + full read against the CX-01 warn
     // budget. The old flat 6000 was "one third of the boot budget", a derivation
     // D-087 killed when the bodies left the boot (D-090).
-    assert.match(f[0].message, /over the 18000 budget/)
+    assert.match(f[0].message, /over the 18000 decision-review guideline/)
     // D-087: the archive target is the directory, not a single file. This
     // assertion froze the stale path once already — keep it pointed at what
     // docs/conventions.md actually tells the agent to do.

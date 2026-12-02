@@ -50,7 +50,7 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { wordCount, toTokens, CONTEXT_FILES, WARN_TOKENS } from '../lib/context-budget.mjs'
+import { wordCount, toTokens, measureBootContext, WARN_TOKENS } from '../lib/context-budget.mjs'
 import { parseLocalDate } from '../lib/render.mjs'
 import { CHECKBOX_ANY, CHECKBOX_DONE, parseFrontmatter, ignoredLines } from '../lib/md.mjs'
 import { hasDomains, readDomain, meaningful, DOMAIN_DIR } from '../lib/domains.mjs'
@@ -214,7 +214,7 @@ export async function run(ctx) {
   checkHumanTodosDonePile(classById(classes, 'HT'), fileForClass(ctx, classById(classes, 'HT')), findings)
 
   // ── SY-09: decisions.md read cost growing large ──────────────────────────────
-  checkDecisionsSize(ctx, decisionFiles, findings)
+  await checkDecisionsSize(ctx, decisionFiles, findings)
 
   // ── SY-10: open decisions that have been waiting a long time ────────────────
   checkOpenDecisionsAge(openDecisions, findings)
@@ -482,15 +482,15 @@ function checkStaleChallenges(decisions, openDecisions, findings) {
 //    Info, never a gate blocker: a log whose entries are all still load-bearing
 //    may legitimately sit above the line — the check asks for a review, it does
 //    not demand deletion (deleting decisions is forbidden). ──────────────────────
-function checkDecisionsSize(ctx, files, findings) {
+async function checkDecisionsSize(ctx, files, findings) {
   if (!files.length) return
   // The cost of reading the WHOLE log. Split across bodies (D-087) that is the
   // sum, not the largest file — splitting makes a lookup cheap, it does not make
   // the full read cheap, and pretending otherwise would silence the nudge
   // exactly when the log has grown enough to need it.
   const tokens = files.reduce((n, f) => n + toTokens(wordCount(f.content)), 0)
-  const boot = CONTEXT_FILES.reduce(
-    (n, rel) => n + toTokens(wordCount(ctx.files.get(rel)?.content ?? '')), 0)
+  const { tokens: boot } = await measureBootContext(ctx, rel =>
+    fs.readFile(path.join(ctx.root, rel), 'utf8').catch(() => null))
   if (boot + tokens <= WARN_TOKENS) return
 
   const split = files.length > 1 || files[0].relPath !== 'state/decisions.md'
@@ -500,7 +500,7 @@ function checkDecisionsSize(ctx, files, findings) {
     // The cost belongs to the log as a whole. Pointing at one body would send
     // the reader to a file where nothing is wrong.
     file: split ? `${DECISIONS_DIR}/` : files[0].relPath, line: split ? undefined : 1,
-    message: `reading all of ${where} costs ≈ ${tokens} tokens; with the ${boot}-token boot that is ${boot + tokens}, over the ${WARN_TOKENS} budget a session making a decision has`,
+    message: `reading all of ${where} costs ≈ ${tokens} tokens; with the ${boot}-token boot that is ${boot + tokens}, over the ${WARN_TOKENS} decision-review guideline`,
     fix: `Review for entries that no longer need to be read (docs/conventions.md): a superseded entry shrinks to heading + supersede note; an entry whose consequence is carried by a check, a test, a convention or the file structure moves to archive/decisions/ whole, with a pointer. Never delete an entry. The \`cleanup\` guide (.truss/docs/rituals/cleanup.md) runs this as part of a pass over the whole boot context. If that review finds every remaining entry still load-bearing, say so in ${DECISIONS_DIR}/README.md with a \`<!-- truss: sy-09 ok — reason -->\` marker (docs/conventions.md) instead of leaving a finding you mean to ignore.`,
   })
 }

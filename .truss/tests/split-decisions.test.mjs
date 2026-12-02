@@ -91,7 +91,7 @@ describe('split-decisions — the split itself', () => {
     assert.deepEqual(entryLines(await fs.readFile(path.join(root, INDEX_REL), 'utf8')), before)
     // …and the header must now describe the layout the workspace actually has.
     assert.match(await fs.readFile(path.join(root, INDEX_REL), 'utf8'),
-      /body of `D-NNN` is `state\/decisions\/D-NNN\.md`/)
+      /Bodies live in `state\/decisions\/D-NNN\.md`/)
   })
 
   it('carries a supersede note with the entry it belongs to', async () => {

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { writeFileAtomic } from './scaffold.mjs'
 import { toTokens, wordCount } from './context-budget.mjs'
+import { visibleSkillMetadata } from './skill-metadata.mjs'
 
 export const SKILL_SELECTION_REL = '.claude/.truss-skills.json'
 export class SkillSelectionError extends Error {}
@@ -75,8 +76,7 @@ export async function groupTokens(baselineDir, assets) {
   for (const skill of assets.skills) {
     let text = ''
     try { text = await fs.readFile(path.join(baselineDir, '.claude', 'skills', skill, 'SKILL.md'), 'utf8') } catch { continue }
-    const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    words += wordCount(fm.split(/\r?\n/).filter(line => /^(name|description):/.test(line)).join(' '))
+    words += wordCount(visibleSkillMetadata(text, skill))
   }
   return toTokens(words)
 }
@@ -327,7 +327,7 @@ export async function describeGroups(baselineDir, groups) {
 
 /** `8 skills, ~450 tokens` or `plugin` — the size column of a group row. */
 export const groupSize = (row) =>
-  row.kind === 'plugin' ? 'plugin' : `${row.skills} skill${row.skills === 1 ? '' : 's'}, ~${row.tokens} tokens`
+  row.kind === 'plugin' ? 'plugin' : `${row.skills} skill${row.skills === 1 ? '' : 's'}, ${row.tokens ? `~${row.tokens} boot tokens` : 'manual'}`
 
 /**
  * Render group rows as aligned lines under their section headings.

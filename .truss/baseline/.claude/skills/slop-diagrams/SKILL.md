@@ -1,8 +1,9 @@
 ---
 name: slop-diagrams
-description: Create branded architecture, architecture delta, IT current-state, flowchart, sequence, state machine, ER/data model, timeline, swimlane, quadrant, radar/spider, polar chart (polar/radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, exploded axonometric, axonometric plan, Venn, pyramid/funnel, treemap and marimekko, heatmap, bar and dumbbell, waterfall, line (slopegraph, ridgeline, streamgraph, bump), Gantt and scatter charts (bubble, beeswarm), high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, service blueprint, deployment, dependency graph, UML class, story map, or database schema diagrams as HTML/SVG/PNG, with .drawio, Mermaid, and .excalidraw import, plus lifecycle phase maps, block decomposition trees, and onboarding guidance.
+description: "Create architecture, data, process, UML, network and business diagrams or charts. Render HTML, SVG or PNG, and import Mermaid, draw.io or Excalidraw."
 license: MIT
 metadata:
+  truss-upstream-description-sha256: 49a88d917059551cb9489f85439ebdc64bbde68b61f53b4186ecfc10e4773f24
   version: "2.6"
 ---
 <!-- Source: cathrynlavery/diagram-design (MIT) - imported 2026-10-23 - upstream name `diagram-design`, moved and renamed for this baseline, frontmatter `name` set to the directory name; body unchanged. Licence text: .claude/THIRD-PARTY-LICENSES.md -->
