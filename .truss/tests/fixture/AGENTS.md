@@ -38,7 +38,6 @@ Behavior: divergent.
 | VISION.md | H+A | problem and idea |
 | HUMAN-TODOS.md | A→H | human todos |
 | .gitignore | S | gitignore |
-| CLAUDE.md · GEMINI.md · .cursorrules · .github/copilot-instructions.md | S | adapter stubs |
 | state/map.md (on demand) | S | auto-generated domain map; read-only |
 | state/current.md | A | current state |
 | state/decisions.md | A | decisions |

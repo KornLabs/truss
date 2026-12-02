@@ -6,7 +6,6 @@
 //           a retired path is not an unknown one, same distinction PH-01 makes
 //           for phase keys and BL-03 for preference keys (D-081)
 // ST-03  W  empty directory (table-managed)
-// ST-04  W  adapter stub deviates from expected one-liner
 // ST-05  I  file has more than 450 lines (growth-rule hint)
 // ST-09  I  engine file(s) diverged from .truss/MANIFEST.sha256 (silent if absent)
 // ST-10  I/W decision index absent (I) or out of step with decisions.md (W)
@@ -16,7 +15,7 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { ADAPTER_STUBS, STUB_PATTERNS, SUMMARY_DIRS } from '../lib/workspace.mjs'
+import { HOST_INSTRUCTION_FILES, SUMMARY_DIRS } from '../lib/workspace.mjs'
 import { generateMapContent, mapComparisonKey } from '../lib/commands/map.mjs'
 import { verifyEngine } from '../lib/engine-manifest.mjs'
 import { globalClaudeDir, globalPluginEnabled, matchGlobal, readGlobalSkills, skillIdentity } from '../lib/global-skills.mjs'
@@ -30,7 +29,6 @@ export const meta = [
   { id: 'ST-01', severity: 'E', title: 'Structure-table path missing on disk' },
   { id: 'ST-02', severity: 'W', title: 'New file — not yet in structure table (hint, not error)', description: 'I instead of W for a path in RETIRED_PATHS (D-081) — retired is not unknown' },
   { id: 'ST-03', severity: 'W', title: 'Empty table-managed directory' },
-  { id: 'ST-04', severity: 'W', title: 'Adapter stub does not point to AGENTS.md' },
   { id: 'ST-05', severity: 'I', title: 'File exceeds growth-rule line limit (450)' },
   { id: 'ST-06', severity: 'E', title: 'AGENTS.md or its §2 structure table could not be parsed', description: 'Guards against silent degradation (A4): an empty table makes ST-01/ST-02 vacuous' },
   { id: 'ST-07', severity: 'W', title: 'Truss map is outdated', description: 'state/map.md does not match the actual workspace markdown files' },
@@ -54,8 +52,6 @@ const RETIRED_PATHS = new Map([
   ['pm', 'project-wide planning routing was retired (U6/D-074) — it now belongs in a domain file under context/ (loaded and checked like any other); bulk artefacts that should stay unchecked belong in .trussignore'],
 ])
 
-// Paths that exist on disk but are intentionally not in the structure table
-// (system files, adapter stubs handled by ST-04, gitignore, etc.)
 const DISK_EXCLUDE = new Set([
   // The legacy single-file decision log (D-087). Still fully supported and
   // still loaded (lib/workspace.mjs migration bridge), just no longer a table
@@ -74,8 +70,7 @@ const DISK_EXCLUDE = new Set([
   '.trussignore',
   '.prettierrc',
   '.env.example',
-  ...ADAPTER_STUBS,
-  ...ADAPTER_STUBS.map(s => s.includes('/') ? s.split('/')[0] + '/' : null).filter(Boolean),
+  ...HOST_INSTRUCTION_FILES,
   // .truss/ is in the table; its contents are excluded from ST-02
 ]);
 
@@ -144,6 +139,7 @@ export async function run(ctx) {
     if (row.onDemand) continue;  // on-demand paths may not exist yet
 
     for (const rel of row.paths) {
+      if (HOST_INSTRUCTION_FILES.has(rel)) continue;
       // A gitignored path is per clone by design (state/personal.md, D-123):
       // a fresh clone and CI never have it, so its absence is not a fault.
       if (ctx.isIgnored?.(rel.replace(/\/$/, ''), rel.endsWith('/'))) continue;
@@ -161,25 +157,8 @@ export async function run(ctx) {
     }
   }
 
-  // Also check adapter stubs (not in table yet, but expected by template)
-  for (const stub of ADAPTER_STUBS) {
-    const abs = path.join(root, stub);
-    try {
-      await fs.access(abs);
-    } catch {
-      findings.push({
-        id: 'ST-01', severity: 'E',
-        file: stub,
-        message: `adapter stub does not exist`,
-        fix: `Create ${stub} with a one-line redirect to AGENTS.md`,
-      });
-    }
-  }
-
   // ── ST-02: disk paths not in structure table ───────────────────────────
-  // Build the "known" set: table paths + stubs + system files
-  const knownPaths = new Set([...tablePaths, ...ADAPTER_STUBS]);
-  knownPaths.add('.github/');       // parent dir of copilot stub
+  const knownPaths = new Set(tablePaths);
   knownPaths.add('LICENSE');
   knownPaths.add('.gitignore');
   knownPaths.add('.gitattributes');
@@ -216,7 +195,6 @@ export async function run(ctx) {
     // Skip .git
     if (diskRel === '.git/' || diskRel.startsWith('.git/')) continue;
 
-    // Skip .github/ dir and its children (stubs inside are handled by ST-04)
     if (diskRel === '.github/' || diskRel.startsWith('.github/')) continue;
 
     // Skip .truss internals (dir itself is table-managed)
@@ -278,24 +256,6 @@ export async function run(ctx) {
         });
       }
     } catch { /* dir doesn't exist — ST-01 will catch it */ }
-  }
-
-  // ── ST-04: adapter stubs must point to AGENTS.md ──────────────────────
-  for (const stub of ADAPTER_STUBS) {
-    const abs = path.join(root, stub);
-    let content;
-    try { content = await fs.readFile(abs, 'utf8'); }
-    catch { continue; } // missing handled by ST-01
-
-    const pattern = STUB_PATTERNS[stub];
-    if (!pattern.test(content)) {
-      findings.push({
-        id: 'ST-04', severity: 'W',
-        file: stub,
-        message: `adapter stub does not reference AGENTS.md`,
-        fix: `Update ${stub}: it should be a one-liner telling the agent to read AGENTS.md`,
-      });
-    }
   }
 
   // ── ST-05: files > 450 lines (growth-rule hint) ────────────────────────

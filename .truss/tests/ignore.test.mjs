@@ -207,7 +207,7 @@ describe('host-agent territory is excluded out of the box', () => {
     await fs.rm(root, { recursive: true, force: true })
   })
 
-  it('the shipped .trussignore covers the tool dirs Truss ships adapter stubs for', async () => {
+  it('the shipped .trussignore covers host configuration directories', async () => {
     const raw = await fs.readFile(path.join(ENGINE_DIR, 'baseline', '.trussignore'), 'utf8')
     const active = raw.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'))
     for (const dir of ['.agents/', '.claude/', '.cursor/', '.codex/', '.gemini/']) {

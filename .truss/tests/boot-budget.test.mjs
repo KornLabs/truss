@@ -145,9 +145,12 @@ describe('doctor --json bootContext and ack share the band', () => {
   it('reports the hard budget, counts imports once and refuses an override', async () => {
     const root = await makeRoot('truss-bootbudget-')
     await runInit(root, ['--name', 'Demo', '--lang', 'English'])
+    for (const rel of ['CLAUDE.md', 'GEMINI.md', '.cursorrules', '.github/copilot-instructions.md']) {
+      await assert.rejects(fs.access(path.join(root, rel)), { code: 'ENOENT' })
+    }
     await fs.appendFile(path.join(root, 'state/profile.md'), '\nboot-budget: 1500\n')
     await fs.writeFile(path.join(root, 'docs/required.md'), big(1500))
-    await fs.appendFile(path.join(root, 'CLAUDE.md'), '\n@docs/required.md\n@./docs/required.md\n')
+    await fs.writeFile(path.join(root, 'CLAUDE.md'), '@docs/required.md\n@./docs/required.md\n')
     const env = { ...process.env, TRUSS_NO_GIT: '1' }
     const run = await execFileP('node', [binOf(root), 'doctor', '--json'], { cwd: root, env }).catch(e => e)
     assert.equal(run.code, 2)

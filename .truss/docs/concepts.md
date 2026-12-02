@@ -18,10 +18,10 @@ bug (the `RF` checks catch it).
 
 ## 2. The boot file: AGENTS.md
 
-`AGENTS.md` is the one file every agent reads in full, every session. It follows
-the open [AGENTS.md](https://agents.md) convention, so it is tool-agnostic — small
-adapter stubs (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`,
-`.github/copilot-instructions.md`) each contain a single line pointing back to it.
+`AGENTS.md` is the one instruction file Truss installs and the first file
+each agent reads. It follows the open [AGENTS.md](https://agents.md)
+convention. Use the `init` boot prompt for hosts that need an explicit
+instruction to read it.
 
 `AGENTS.md` defines:
 

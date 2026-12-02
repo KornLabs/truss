@@ -31,7 +31,7 @@ Viele Tools geben Agenten ein Gedächtnis. Truss optimiert zwei Dinge: Das Gedä
 2. **Arbeit.** Er zieht nur die Dateien heran, die die Aufgabe braucht. Eine generierte Map sagt ihm, wo er nachschauen muss — er weiß es bereits, statt zu suchen.
 3. **Festhalten.** Sobald ein Stück Arbeit fertig ist, hält er kurz fest, was sich geändert hat: Fokus und nächste Schritte in `state/current.md`, Entscheidungen in `state/decisions/`, Änderungen an Vision und Idee in `VISION.md`.
 
-Die nächste Session setzt exakt dort an. Truss baut auf der offenen [AGENTS.md](https://agents.md)-Konvention auf; Claude Code, Cowork, Codex, Gemini CLI, Copilot und Cursor booten alle aus derselben Datei.
+Die nächste Session setzt dort an. `AGENTS.md` ist die einzige Agenten-Anweisungsdatei, die Truss installiert. Wenn dein Agent [AGENTS.md](https://agents.md) nicht direkt lädt, nutze den Boot-Prompt aus `init` oder konfiguriere den Agenten so, dass er diese Datei liest.
 
 Das Herz der Boot-Datei ist ihre Load-Order. Das ist der echte §1, den ein Agent sieht: [`AGENTS.md`](.truss/baseline/AGENTS.md):
 
@@ -168,7 +168,7 @@ Truss ist mit Absicht klein. Das sind die Entscheidungen, die es geformt haben u
 
 1. **Reines Markdown ist die einzige Quelle der Wahrheit.** Keine Datenbank, kein versteckter State, kein Server. Ein Workspace ist ein Ordner aus Text, den du lesen, editieren, diffen und versionieren kannst — und jeder Agent kann Truss nutzen.
 2. **Jeder Fakt hat genau ein Zuhause.** Verlinken, nie kopieren — eine Konvention, die die Struktur stützt, keine Garantie, die das Werkzeug erzwingt. Die Checks prüfen die mechanische Hälfte: dass jede Referenz auflöst, dass IDs eindeutig und nie wiederverwendet sind, dass generierte Blöcke zu ihrer Quelle passen. Ob zwei Absätze dasselbe mit anderen Worten sagen, ist ein Urteil des Agenten — geleitet von der Routing-Tabelle, die jedem Fakt genau eine Adresse gibt.
-3. **Eine Boot-Datei, offener Standard.** `AGENTS.md` folgt der [agents.md](https://agents.md)-Konvention; `CLAUDE.md`, `GEMINI.md`, `.cursorrules` und der Copilot-Stub sind Einzeiler, die auf sie zeigen.
+3. **Eine Boot-Datei, offener Standard.** `AGENTS.md` folgt der [agents.md](https://agents.md)-Konvention.
 4. **Strukturierte IDs, nie wiederverwendet.** `D-NNN` Entscheidungen, `OD-NNN` offene Fragen, `HT-NNN` Human-To-dos, `R-NNN` Risiken, `L-NNN` Learnings, `TF-NNN` Befunde über Truss selbst (per `--findings off` abwählbar). Entscheidungen werden supersedet, nie gelöscht. Jede Behauptung im Workspace führt zu genau einem nummerierten Eintrag samt Begründung zurück. Der Satz gehört dir: `docs/schema.md` trägt je Klasse eine Zeile — Datei, Form, Pflichtfelder — und genau diese Tabelle lesen die Prüfungen. Eine eigene Klasse `BL-NNN` für einen Backlog ist eine Zeile, kein Fork.
 
 ### Kontext ist ein Budget

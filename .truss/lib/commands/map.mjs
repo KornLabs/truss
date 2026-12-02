@@ -70,7 +70,6 @@ export const MAP_SKIP_PATHS = new Set(['state/decisions']);
 export const isMapSkippedPath = (rel) =>
   MAP_SKIP_PATHS.has(rel) || [...MAP_SKIP_PATHS].some(d => rel.startsWith(`${d}/`));
 
-// Files the map skips (AI-agent adapter stubs), matched by lowercase basename.
 export const MAP_SKIP_FILES = new Set(['claude.md', 'gemini.md', 'roo_code.md', 'cursor.md']);
 
 // Bounded-rendering thresholds (shared by generateMapContent and the runMap guard).

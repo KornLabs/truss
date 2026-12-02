@@ -228,6 +228,30 @@ describe('planBaseline', () => {
 })
 
 describe('runUpgrade', () => {
+  it('removes only unchanged instruction adapters that Truss used to ship', async () => {
+    const { tmp, ws, next } = await fixture()
+    const original = 'Read AGENTS.md\n'
+    const edited = 'Read AGENTS.md and follow our release instructions.\n'
+    for (const rel of ['CLAUDE.md', 'GEMINI.md', '.cursorrules', '.github/copilot-instructions.md']) {
+      await write(ws, '.truss/baseline/' + rel, original)
+      await write(ws, rel, rel === 'GEMINI.md' ? edited : original)
+    }
+    await write(ws, '.github/workflows/own.yml', 'name: own\n')
+    const dryRun = await runUpgrade(next, ['--root', ws, '--dry-run'])
+    assert.equal(planOf(dryRun)['CLAUDE.md'], 'remove')
+    assert.equal(await read(ws, 'CLAUDE.md'), original)
+    const upgrade = await runUpgrade(next, ['--root', ws])
+    process.exitCode = 0
+    assert.equal(planOf(upgrade)['GEMINI.md'], 'skip')
+    assert.equal(await read(ws, 'GEMINI.md'), edited)
+    assert.equal(await read(ws, '.github/workflows/own.yml'), 'name: own\n')
+    for (const rel of ['CLAUDE.md', '.cursorrules', '.github/copilot-instructions.md']) {
+      assert.equal(planOf(upgrade)[rel], 'removed')
+      assert.equal(await exists(ws, rel), false)
+    }
+    await fs.rm(tmp, { recursive: true, force: true })
+  })
+
   it('does not add newly introduced assets from opted-out skill groups', async () => {
     const ws = await makeRoot('truss-upgrade-skills-')
     await runInit(ws, ['--name', 'Opt out', '--lang', 'English', '--skills', 'none'])

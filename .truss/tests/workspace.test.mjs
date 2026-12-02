@@ -475,56 +475,24 @@ describe('RF-03: duplicate ID definition detected', async () => {
   })
 })
 
-describe('ST-04: stub drift detected', async () => {
-  it('flags stub without AGENTS.md reference', async () => {
-    // Build a minimal workspace in /tmp (outside the mounted drive to avoid EPERM)
-    const tmpDir = '/tmp/truss-test-st04'
-    const write = async (rel, content) => {
-      const abs = path.join(tmpDir, rel)
-      await fs.mkdir(path.dirname(abs), { recursive: true })
-      await fs.writeFile(abs, content, 'utf8')
+it('keeps host instructions optional even in a legacy routing table', async () => {
+  const tmp = await scaffoldWorkspace('optional-host-instructions')
+  const hosts = ['CLAUDE.md', 'GEMINI.md', '.cursorrules', '.github/copilot-instructions.md']
+  try {
+    const agents = await fs.readFile(path.join(tmp, 'AGENTS.md'), 'utf8')
+    if (!agents.includes('| CLAUDE.md')) {
+      await writeFileIn(tmp, 'AGENTS.md', agents.replace('\n## 3', '\n| ' + hosts.join(' · ') + ' | S | adapter stubs |\n\n## 3'))
     }
-
-    // Read fixture AGENTS.md (it has a valid structure table)
-    const agentsMd = await fs.readFile(path.join(FIXTURE, 'AGENTS.md'), 'utf8')
-    await write('AGENTS.md', agentsMd)
-
-    // Standard required files
-    for (const f of ['README.md', 'VISION.md', 'HUMAN-TODOS.md', '.gitignore']) {
-      await write(f, `# ${f}\n`)
-    }
-
-    // Bad CLAUDE.md (no AGENTS.md reference — ST-04 should catch this)
-    await write('CLAUDE.md', 'This stub is broken — it does not mention the agents file.\n')
-
-    // Valid other stubs
-    await write('GEMINI.md', 'Read AGENTS.md\n')
-    await write('.cursorrules', '# Read AGENTS.md\n')
-    await write('.github/copilot-instructions.md', 'Read AGENTS.md\n')
-
-    // State files
-    const phasesMd = await fs.readFile(path.join(FIXTURE, 'state/phases.md'), 'utf8')
-    await write('state/phases.md', phasesMd)
-    for (const f of ['current.md', 'decisions.md', 'open-decisions.md', 'profile.md']) {
-      await write(`state/${f}`, `# ${f}\n`)
-    }
-
-    // Docs files
-    for (const f of ['conventions.md', 'protocols.md', 'git.md', 'import.md']) {
-      await write(`docs/${f}`, `# ${f}\n`)
-    }
-
-    // .truss skeleton
-    await write('.truss/VERSION', '1.0.0-alpha\n')
-
-    const ctx = await loadWorkspace(tmpDir)
-    const findings = await st.run(ctx)
-    const st04 = findings.filter(f => f.id === 'ST-04')
-    assert(st04.some(f => f.file === 'CLAUDE.md'), `should flag bad CLAUDE.md as ST-04; got: ${JSON.stringify(st04)}`)
-
-    // Cleanup
-    try { await fs.rm(tmpDir, { recursive: true, force: true }) } catch {}
-  })
+    await Promise.all(hosts.map(file => fs.rm(path.join(tmp, file), { force: true })))
+    const initial = await st.run(await loadWorkspace(tmp))
+    assert(!initial.some(f => hosts.includes(f.file)))
+    await writeFileIn(tmp, 'CLAUDE.md', 'User instructions for this host.\n')
+    const ctx = await loadWorkspace(tmp)
+    assert.equal(ctx.files.has('CLAUDE.md'), false)
+    assert(!(await st.run(ctx)).some(f => hosts.includes(f.file)))
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true })
+  }
 })
 
 // ── M3 tests ─────────────────────────────────────────────────────────────────
@@ -1366,10 +1334,6 @@ async function scaffoldWorkspace(tag) {
   for (const f of ['README.md', 'VISION.md', 'HUMAN-TODOS.md', '.gitignore']) {
     await writeFileIn(tmp, f, `# ${f}\n`)
   }
-  await writeFileIn(tmp, 'CLAUDE.md', 'Read AGENTS.md\n')
-  await writeFileIn(tmp, 'GEMINI.md', 'Read AGENTS.md\n')
-  await writeFileIn(tmp, '.cursorrules', '# Read AGENTS.md\n')
-  await writeFileIn(tmp, '.github/copilot-instructions.md', 'Read AGENTS.md\n')
   for (const f of ['current.md', 'decisions.md', 'open-decisions.md', 'profile.md']) {
     await writeFileIn(tmp, `state/${f}`, `# ${f}\n`)
   }

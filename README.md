@@ -29,7 +29,7 @@ Many tools give agents a memory. Truss optimizes two: the memory has structure, 
 2. **Work.** It pulls in only the files the task needs. A generated map tells it where everything lives, so it knows where to look instead of searching.
 3. **Record.** As each piece of work finishes, it briefly notes what changed: focus and next steps in `state/current.md`, decisions in `state/decisions/`, changes to the vision or the idea in `VISION.md`.
 
-The next session picks up exactly there. Truss builds on the open [AGENTS.md](https://agents.md) convention; Claude Code, Cowork, Codex, Gemini CLI, Copilot, and Cursor all boot from the same file.
+The next session picks up exactly there. `AGENTS.md` is the only agent instruction file Truss installs. If your agent does not load [AGENTS.md](https://agents.md) directly, use the boot prompt from `init` or configure your agent to read that file.
 
 The heart of the boot file is its load order. This is the actual §1 an agent sees, from the scaffolded [`AGENTS.md`](.truss/baseline/AGENTS.md):
 
@@ -166,7 +166,7 @@ Truss is small on purpose. These are the decisions that shaped it and what each 
 
 1. **Plain Markdown is the single source of truth.** No database, no hidden state, no server. A workspace is a folder of text you can read, edit, diff, and version — and any agent can use it.
 2. **Every fact has exactly one home.** Link, never copy — a convention the structure supports rather than a guarantee the tooling enforces. The checks verify the mechanical half: that every reference resolves, that IDs are unique and never reused, that generated blocks match their source. Whether two paragraphs say the same thing in different words is a judgement the agent makes, guided by the routing table that gives each fact one address.
-3. **One boot file, open standard.** `AGENTS.md` follows the [agents.md](https://agents.md) convention; `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, and the Copilot stub are one-liners pointing at it.
+3. **One boot file, open standard.** `AGENTS.md` follows the [agents.md](https://agents.md) convention.
 4. **Structured IDs, never reused.** `D-NNN` decisions, `OD-NNN` open questions, `HT-NNN` human to-dos, `R-NNN` risks, `L-NNN` learnings, `TF-NNN` findings about Truss itself (opt-out at init with `--findings off`). Decisions get superseded, never deleted. Any claim in the workspace traces back to one numbered entry and its reasoning. The set is yours: `docs/schema.md` holds one row per class — file, form, required fields — and it is the table the checks read, so adding `BL-NNN` for a backlog is one line, not a fork.
 
 ### Context is a budget

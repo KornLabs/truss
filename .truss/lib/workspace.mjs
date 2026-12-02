@@ -154,23 +154,12 @@ export async function loadRouting(root, agentsLines = []) {
 // truth — consumers that compare slash-suffixed paths strip the slash first (C2).
 export const SUMMARY_DIRS = new Set(['archive', 'repo', 'skills', 'context', 'docs', 'prompts', '.truss']);
 
-// Known adapter stubs — part of template, ST-04 checks these.
-// Paths are POSIX literals ('/'): they are compared against walk-generated
-// rel paths (also '/'), so they must not go through path.join (Windows '\').
-export const ADAPTER_STUBS = [
+export const HOST_INSTRUCTION_FILES = new Set([
   'CLAUDE.md',
   'GEMINI.md',
   '.cursorrules',
   '.github/copilot-instructions.md',
-];
-
-// Expected stub content pattern (single meaningful line pointing to AGENTS.md)
-export const STUB_PATTERNS = {
-  'CLAUDE.md':   /AGENTS\.md/,
-  'GEMINI.md':   /AGENTS\.md/,
-  '.cursorrules': /AGENTS\.md/,
-  '.github/copilot-instructions.md': /AGENTS\.md/,
-};
+]);
 
 /**
  * Load the full workspace context.
@@ -213,13 +202,13 @@ export async function loadWorkspace(root) {
   // Build the set of managed paths from structure table
   const managedRelPaths = new Set();
   for (const row of structureTable) {
-    for (const p of row.paths) managedRelPaths.add(p);
+    for (const p of row.paths) {
+      if (!HOST_INSTRUCTION_FILES.has(p)) managedRelPaths.add(p);
+    }
   }
   // Always include AGENTS.md
   managedRelPaths.add('AGENTS.md');
 
-  // Also add adapter stubs and .gitignore (always part of template)
-  for (const stub of ADAPTER_STUBS) managedRelPaths.add(stub);
   managedRelPaths.add('.gitignore');
   managedRelPaths.add('.trussignore');
   managedRelPaths.add('.prettierrc');

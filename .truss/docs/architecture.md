@@ -80,7 +80,7 @@ to know about it.
 ## Baseline & scaffolding
 
 `baseline/` is the canonical fresh-instance format: the exact `AGENTS.md`, state
-files, docs, adapter stubs, and `package.json` a new workspace starts with.
+files, docs, and `package.json` a new workspace starts with.
 `init` resolves and validates the phase source and AGENTS.md adoption before the
 first write, writes substituted skeletons, then copies the rest of the tree with
 `applyTree`, skipping anything already present. A fatal write or render failure

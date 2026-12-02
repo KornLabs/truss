@@ -41,7 +41,7 @@ and an old install never needs to have shipped with upgrade support.
 | | |
 |---|---|
 | **Replaced** | `.truss/` — the engine. Staged next to the workspace, then swapped in by rename; the old one becomes `.truss.bak-<old-version>/` and is never deleted. Prompts an older version kept in `.truss/prompts/custom/` are copied to the workspace's `prompts/` — the engine holds no project file (D-132). |
-| **Reconciled** | The **framework** files: `AGENTS.md`, `docs/*.md`, `package.json`, `.gitignore`, `.trussignore`, the adapter stubs. You edit these, but their content is Truss's, so a new version has something to say about them. |
+| **Reconciled** | The framework files include `AGENTS.md`, `docs/*.md`, `package.json`, `.gitignore`, and `.trussignore`. |
 | **Reported, never written** | The **seed** files: `state/*`, `VISION.md`, `README.md`. `init` writes them once; after that they are your decision log, your phase plan, your vision. If the baseline changed one, you are told — nothing is merged into it. |
 | **Never looked at** | `context/`, `HUMAN-TODOS.md`, `archive/`, your code root, and every other file the baseline never had. |
 
@@ -51,6 +51,11 @@ diff line-merged into `state/decisions.md` would rewrite decided history, which
 template, a naive upgrade would replace your phase plan with the new default
 without so much as a conflict. Neither can happen: seed files are outside the
 write set entirely.
+
+Truss now installs `AGENTS.md` as its sole agent instruction file. Upgrade
+removes the former `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, and
+`.github/copilot-instructions.md` only when they match the previous Truss
+baseline byte for byte. Customized files and symlinks are preserved.
 
 ## If you changed the engine yourself
 

@@ -35,8 +35,8 @@
 //
 // SEED vs. SCAFFOLD — the distinction the first cut of this command got wrong.
 // `baseline/` holds two kinds of file and only one of them may ever be written
-// here. `AGENTS.md`, `docs/*`, `package.json`, the ignore files and the adapter
-// stubs are FRAMEWORK: the project edits them, but their content is Truss's, so
+// here. `AGENTS.md`, `docs/*`, `package.json` and the ignore files
+// are FRAMEWORK: the project edits them, but their content is Truss's, so
 // a new version has something to say about them. `state/*`, `VISION.md` and
 // `README.md` are SEED: init writes them once and from that moment they are pure
 // project matter — a decision log, a phase plan, a vision. Line-merging a new
@@ -60,7 +60,7 @@ import { promisify } from 'node:util'
 import { parseBlocks } from '../md.mjs'
 import { writeFileAtomic } from '../scaffold.mjs'
 import { isGitCheckout } from '../git.mjs'
-import { isOsJunk, ROUTING_REL } from '../workspace.mjs'
+import { HOST_INSTRUCTION_FILES, isOsJunk, ROUTING_REL } from '../workspace.mjs'
 import { buildExcludes, discoverGroups, droppedSelectedGroups, GROUP_INFO, GROUP_SINCE, GROUP_SUCCESSORS, readSelectedGroups, readSkippedGlobal, selectionNames } from '../skill-groups.mjs'
 import { compareVersions } from '../update-check.mjs'
 import { pluginEnabled } from '../skill-plugins.mjs'
@@ -106,6 +106,10 @@ async function readBuf(p) {
 
 async function exists(p) {
   try { await fs.access(p); return true } catch { return false }
+}
+
+async function isRegularFile(file) {
+  try { return (await fs.lstat(file)).isFile() } catch { return false }
 }
 
 /** Buffer equality that treats "both absent" as equal and "one absent" as different. */
@@ -214,7 +218,9 @@ export async function planBaseline(target, baseDir, theirsDir, { exclude = null 
       // exception is an installed skill or agent still byte-identical to what we
       // shipped (D-128); an edited one stays.
       if (mine === null) continue
-      if (startsWithAny(rel, CLAUDE_ASSET_DIRS) && base !== null && sameBytes(mine, base)) {
+      const removable = startsWithAny(rel, CLAUDE_ASSET_DIRS)
+        || (HOST_INSTRUCTION_FILES.has(rel) && await isRegularFile(path.join(target, rel)))
+      if (removable && base !== null && sameBytes(mine, base)) {
         plan.push({ rel, action: 'remove', note: 'dropped from the baseline, unchanged here — removed' })
       } else {
         plan.push({ rel, action: 'skip', note: 'no longer part of the baseline — kept as yours' })
@@ -498,6 +504,14 @@ async function applyPlan(target, plan, baseDir, theirsDir) {
       try {
         if (p.action === 'remove') {
           await assertInsideWorkspace(target, abs)
+          if (HOST_INSTRUCTION_FILES.has(p.rel)) {
+            const original = await readBuf(path.join(baseDir, p.rel))
+            if (!(await isRegularFile(abs)) || !sameBytes(await readBuf(abs), original)) {
+              p.action = 'skip'
+              p.note = 'changed since planning — kept as yours'
+              continue
+            }
+          }
           await fs.unlink(abs)
           await pruneEmptyDirs(target, path.dirname(p.rel))
           p.action = 'removed'
