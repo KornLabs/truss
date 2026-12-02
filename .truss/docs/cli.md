@@ -448,8 +448,9 @@ references such as paths, flags, and IDs. A query containing only a decision ID
 selects that entry directly.
 
 The command reads the current Markdown files in split or legacy single-file
-form, and fully archived decisions in `archive/decisions/D-NNN.md`. Output
-shows the match count, source paths, and a short matching excerpt when useful.
+form and decision files in `archive/decisions/D-NNN.md`. A valid linked archive
+body and its active entry form one result and show both paths. Output shows
+the match count, source paths, and a short matching excerpt when useful.
 It follows recorded replacements and shows their scope when present. The limit
 is 10 primary matches by default and at most 25, with up to three replacement
 references per match. Look up a listed ID to continue a longer chain. Open the
@@ -466,12 +467,10 @@ absent is not the same as broken.
 
 ## `split-decisions`
 
-Move a single-file `state/decisions.md` into one body per entry under
-`state/decisions/D-NNN.md` (D-087). A one-time migration, and opt-in: the
-single-file layout stays fully supported and produces no finding, so nothing
-forces this. What it buys is measurable — the boot index drops from roughly 77
-to 20 tokens per decision, and looking one up costs one small file instead of
-the whole log.
+Move a single-file `state/decisions.md` into one file per entry under
+`state/decisions/D-NNN.md` (D-087). The single-file layout remains supported.
+After the optional split, a lookup can open one decision at a time. The
+command adjusts `Archive:` links for the new location.
 
 ```bash
 truss split-decisions --dry-run   # what it would write, nothing touched

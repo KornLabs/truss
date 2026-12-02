@@ -56,6 +56,13 @@ Keep every decision that limits a future choice ("only", "never", "always", a bu
 - Archived 2026-11-12, carried by ops/install/autoinstall.yaml: D-016
 ```
 
+Follow the decision conventions in `docs/conventions.md` when moving only the
+rationale and consequences. Record the verified path and rule that carries
+any still-binding consequence before moving it out of the active read. During
+the final check, use `truss decisions find` once by ID and once by a phrase from
+the relocated text. Compare the active decision read cost before and after
+with SY-09, separately from boot.
+
 **Open decisions.** Remove what a D-NNN already `Closes:` and any "was decided" tombstone (to `archive/open-decisions.md`). A briefing keeps the question, the options with one line of trade-off each, the recommendation and what it blocks; research and quotes go to the domain file.
 
 **AGENTS.md project text.** Compare with `.truss/baseline/AGENTS.md`. Keep rules from principle 3. Move task-specific rules to their domain file with a trigger line. Drop what repeats a preference, a hook, a skill, `docs/` or a live decision, naming the carrier. Keep routing rows in `docs/routing.md`. State approval rules precisely: a vague "never" or "ask first" makes every later session timid, so name the act and the condition ("push only when `auto-commit=on`").

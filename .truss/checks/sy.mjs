@@ -54,7 +54,8 @@ import { wordCount, toTokens, measureBootContext, WARN_TOKENS } from '../lib/con
 import { parseLocalDate } from '../lib/render.mjs'
 import { CHECKBOX_ANY, CHECKBOX_DONE, parseFrontmatter, ignoredLines } from '../lib/md.mjs'
 import { hasDomains, readDomain, meaningful, DOMAIN_DIR } from '../lib/domains.mjs'
-import { DECISIONS_DIR } from '../lib/decisions-index.mjs'
+import { DECISIONS_DIR, SOURCE_REL, parseDecisionEntries } from '../lib/decisions-index.mjs'
+import { archivedDecisionId, decisionArchivePointer, detachedDecisionBody, hasDecisionFieldText, missingDetachedFields } from '../lib/decisions-archive.mjs'
 import { filesForClass, fileForClass, classById } from '../lib/schema.mjs'
 
 
@@ -194,7 +195,10 @@ export async function run(ctx) {
   await checkCodeRootConfig(ctx, findings)
   const classes = ctx.schema?.classes || []
   for (const cls of classes) {
-    for (const file of filesForClass(ctx, cls)) checkEntryGrammar(cls, file, findings)
+    const archives = cls.id === 'D' && cls.level === 2 && (cls.dir === DECISIONS_DIR || cls.file === SOURCE_REL)
+      ? { files: ctx.files, linked: new Set() } : null
+    for (const file of filesForClass(ctx, cls)) checkEntryGrammar(cls, file, findings, archives)
+    if (archives) checkWholeDecisionArchives(cls, archives, findings)
   }
   // Both layouts (D-087): the split bodies when they exist, the legacy single
   // file otherwise. The class-driven pass above already covers both; SY-09 and
@@ -658,7 +662,7 @@ function warnMissingFields(findings, file, line, entryId, missing) {
 // real YYYY-MM-DD date (SY-10 counts days off it), and `Options:` lines are
 // parsed into a chooser (checkOptionLines). Both are keyed on the field name,
 // not on a class, so a project's own class gets the same treatment.
-function checkEntryGrammar(cls, file, findings) {
+function checkEntryGrammar(cls, file, findings, archives) {
   if (!file) return
   const { lines, relPath } = file
   const fenced = ignoredLines(lines)
@@ -688,7 +692,16 @@ function checkEntryGrammar(cls, file, findings) {
     }
 
     const body = entryBody(lines, i, fenced, cls.level)
-    const missing = missingFields(body, cls.required)
+    let missing = missingFields(body, cls.required)
+    const pointer = archives && decisionArchivePointer(m[1], relPath, body)
+    if (pointer) {
+      archives.linked.add(pointer.expected)
+      checkDetachedDecision(pointer, m[1], relPath, i + 1, archives.files, findings)
+      missing = missing.filter(field => !['Rationale', 'Why', 'Consequences'].includes(field))
+      for (const field of ['Date', 'Decision']) {
+        if (!missing.includes(field) && !hasDecisionFieldText(body, [field])) missing.push(field)
+      }
+    }
     // `Opened:` is the one required field that must also parse: SY-10 measures
     // its age, and an unparseable date makes that check silently skip the entry.
     if (requires('Opened') && !missing.includes('Opened') && !parseOpenedDate(body)) {
@@ -696,6 +709,43 @@ function checkEntryGrammar(cls, file, findings) {
     }
     warnMissingFields(findings, relPath, i + 1, m[1], missing)
     if (requires('Options')) checkOptionLines(body, m[1], i + 1, relPath, findings)
+  }
+}
+
+function checkDetachedDecision(pointer, id, file, line, files, findings) {
+  const target = files.get(pointer.expected)
+  const body = target && detachedDecisionBody(target.lines, id)
+  const missing = body ? missingDetachedFields(body) : []
+  const reason = !pointer.valid ? `expected a single archive link to ${pointer.href}`
+    : !target ? `archive file ${pointer.expected} is missing or excluded`
+      : !body ? `archive file ${pointer.expected} must contain one “## Body of ${id}” heading`
+        : missing.length ? `archive file ${pointer.expected} is missing text for ${missing.join(', ')}` : null
+  if (reason) findings.push({
+    id: 'SY-03', severity: 'W', file, line,
+    message: `${id}: ${reason}`,
+    fix: 'Restore the decision text under the matching archive heading and link it from the active entry. See docs/conventions.md.',
+  })
+}
+
+function checkWholeDecisionArchives(cls, archives, findings) {
+  for (const [rel, file] of archives.files) {
+    const id = archivedDecisionId(rel)
+    if (!id || archives.linked.has(rel)) continue
+    const entries = parseDecisionEntries(file.lines, { includeBody: true })
+    const detached = detachedDecisionBody(file.lines, id, true)
+    if (entries.length === 1 && entries[0].id === id && detached !== null) {
+      const entry = entries[0]
+      const missing = missingFields(entry.body, cls.required)
+        .filter(field => !detached || !['Rationale', 'Why', 'Consequences'].includes(field))
+      if (detached) missing.push(...missingDetachedFields(detached))
+      warnMissingFields(findings, rel, entry.line, id, missing)
+      continue
+    }
+    findings.push({
+      id: 'SY-03', severity: 'W', file: rel,
+      message: `${rel} must contain one canonical ${id} decision or be linked from its active entry`,
+      fix: 'Restore the canonical heading or add the matching Archive link to the active entry. See docs/conventions.md.',
+    })
   }
 }
 

@@ -1,8 +1,7 @@
 // lib/commands/split-decisions.mjs — one-time migration to the split log (D-087).
 //
 // Moves each entry of state/decisions.md into state/decisions/<ID>.md. This is
-// a SPLIT, not a rewrite: every body is copied byte-for-byte, and the command
-// proves it by rebuilding the index before and after and refusing to keep a
+// a SPLIT, not a rewrite. It rebuilds the index before and after and refuses a
 // result whose index differs. If they differ, something was lost or reordered —
 // the safe outcome is the workspace it started with, not a best effort.
 //
@@ -21,6 +20,8 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { decisionArchivePointer } from '../decisions-archive.mjs'
+import { ignoredLines } from '../md.mjs'
 import { writeFileAtomic } from '../scaffold.mjs'
 import {
   renderIndex, parseDecisionEntries, writeIndex,
@@ -60,21 +61,16 @@ export async function runSplitDecisions(root, args = []) {
   // rewrite" promises.
   const eol = source.includes('\r\n') ? '\r\n' : '\n'
   const lines = source.split(/\r?\n/)
-  const entries = parseDecisionEntries(lines)
+  const entries = parseDecisionEntries(lines, { includeBody: true })
 
   // A heading like `## D-99` or `## D-1234` is not an entry to the parser, so it
   // would be swallowed whole into the body above it — silently, and the reader
   // of that body would find a second decision inside it. Refuse instead: the id
   // is malformed and only a human can say what it should be.
-  const fenced = new Set()
-  let inFence = false
-  lines.forEach((l, i) => {
-    if (l.startsWith('```') || l.startsWith('~~~')) { inFence = !inFence; return }
-    if (inFence) fenced.add(i)
-  })
+  const ignored = ignoredLines(lines)
   const malformed = lines
     .map((l, i) => ({ l, i }))
-    .filter(({ l, i }) => !fenced.has(i) && /^##\s+D-\d+/.test(l) && !/^##\s+D-\d{3}\b/.test(l))
+    .filter(({ l, i }) => !ignored.has(i) && /^##\s+D-\d+/.test(l) && !/^##\s+D-\d{3}\b/.test(l))
   if (malformed.length) {
     throw new Refusal(
       `truss split-decisions: ${SOURCE_REL} has ${malformed.length} heading(s) with a malformed id `
@@ -105,6 +101,14 @@ export async function runSplitDecisions(root, args = []) {
     const from = e.line - 1
     const to = i + 1 < entries.length ? entries[i + 1].line - 1 : lines.length
     const kept = lines.slice(from, to)
+    const pointer = decisionArchivePointer(e.id, SOURCE_REL, e.body)
+    if (pointer?.valid && pointer.linkLine) {
+      const index = kept.findIndex((line, offset) => !ignored.has(from + offset) && line.trim() === pointer.linkLine)
+      if (index >= 0) {
+        const relative = path.posix.relative(DECISIONS_DIR, pointer.expected)
+        kept[index] = kept[index].replace(`(${pointer.href})`, `(${relative})`)
+      }
+    }
     while (kept.length && !kept[kept.length - 1].trim()) kept.pop()
     return { id: e.id, text: kept.join(eol) + eol }
   })

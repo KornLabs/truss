@@ -73,7 +73,7 @@ than carrying it silently for another year.
 **When to archive:**
 
 - A domain file exceeds ~500 lines → split the oldest / least-active section to `archive/<domain>/<topic>.md`
-- A decision is superseded (see D-NNN grammar in docs/conventions.md) → the entry stays in `state/decisions/D-NNN.md` with `Superseded-by:`; once its full text no longer informs current work, compress it in place to heading + trace lines and move the body to `archive/decisions/D-NNN.md`. Compressing makes the body cheaper to open. Moving the whole file into `archive/decisions/` removes it from the active decision register.
+- A decision is superseded → retain the applicable decision and trace lines. Follow the [decision conventions](conventions.md#d-nnn--decided-decision) to link any detached prose or move the whole decision out of the active register.
 - A HUMAN-TODOS.md entry is checked `[x]` and clearly settled (the next session no longer needs it) → move it — entry line and indented body — verbatim to `archive/human-todos.md`; the HT counter continues across archived entries
 - An open-decisions.md entry was decided → it is removed the moment the D-NNN (with `Closes: OD-NNN`) is written — never park a "DECIDED" tombstone; update references to point at the D-NNN instead
 

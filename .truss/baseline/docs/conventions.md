@@ -37,6 +37,7 @@ Supersedes: [D-MMM or omit when none]
 Addresses: [L-MMM when this decision implements a learning's adjustment; omit otherwise]
 Superseded-by: [D-MMM once a later decision replaces this one; omit until then]
 Challenged-by: [OD-MMM while the decision is contested — the one transient field; removed when the challenge resolves]
+Archive: [a link to the detached body when compressed; otherwise omit]
 ```
 
 One decision per entry. If the title needs an "and" or a semicolon, it is two entries —
@@ -55,24 +56,29 @@ each; design detail belongs in the owning domain file, linked from the entry.
 
 **Decision lookup.** Start with `truss decisions find "<topic>"` or look up an ID directly.
 The search ranks titles and bodies and shows recorded replacements with their scope.
+A compressed decision is one result with both the active and archived paths.
 The command shows 10 matches by default and at most 25. The generated
 `state/decisions-index.md` keeps the full title and status register for on-demand
 reading. Open the bodies that constrain the task. Before making or proposing a
 decision, read all active bodies and state which ones you read.
 
 - **Compress** a superseded entry, or one whose consequence is fully carried by
-  a canonical file: keep heading, trace lines and `Decision:`, move the prose to
-  `archive/decisions/D-NNN.md` with a pointer. The ID stays; a lookup gets
-  cheaper. **The archived block must not repeat the heading**: a heading whose
-  first token is the ID (`## D-NNN — …`) is a *definition*, so the same id would
-  be defined twice and RF-03 fires with an error. Write `## Body of D-NNN — …`
-  instead — anything where the id is not the first token after the hashes.
+  a canonical file. Keep the heading, date, trace lines and the decision,
+  including anything that still applies. Move the rationale and consequences
+  verbatim to `archive/decisions/D-NNN.md` under `## Body of D-NNN — …`.
+  Link it from the active entry with
+  `Archive: [Full text](../../archive/decisions/D-NNN.md)`. Use one fewer
+  `../` in a single-file register. The active entry owns the ID. SY-03 checks
+  the archive path, heading and text, and accepts existing `Rationale:` and
+  `Consequences:` fields that point to their matching archived text.
 - **Archive whole** once acting correctly no longer requires reading the entry
   at all — because a check, a test, a convention or the file structure carries
   its consequence, and nothing still open depends on it. The file moves to
   `archive/decisions/`, the index loses its line, and a pointer in
   `archive/decisions/README.md` records the range and why. Open the file that carries
-  the consequence before archiving.
+  the consequence before archiving. When combining a compressed entry with
+  its archived prose in one file, keep the canonical heading and the
+  `## Body of D-NNN` section together and remove the outward archive pointer.
 
 Never delete an entry either way: archived is findable, and RF-02 resolves an
 archived `D-NNN` because `archive/` is indexed. If in doubt, compress rather

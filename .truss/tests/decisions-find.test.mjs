@@ -72,4 +72,32 @@ Supersedes: D-050 (only the transport)
     assert.match(find('d-050'), /^archive\/decisions\/D-050\.md/m)
     assert.match(find('D-051'), /Showing 1 of 1 decisions/)
   })
+
+  it('searches the detached rationale as part of its active decision', async t => {
+    const find = await workspace(t, {
+      'state/decisions/D-017.md': `## D-017 — Driver policy
+Date: 2026-09-19
+Decision: Keep the supported distribution.
+Superseded-by: D-018 — only the driver source, not the distribution; D-019 — support timeline
+Archive: [Full text](../../archive/decisions/D-017.md)
+`,
+      'archive/decisions/D-017.md': `## Body of D-017 — Driver policy
+Rationale: The Treiberalter influenced the decision.
+Consequences: Support the current distribution.
+`,
+      'state/decisions/D-018.md': `## D-018 — Update the driver source
+Decision: Use the new package source.
+`,
+      'state/decisions/D-019.md': `## D-019 — Support timeline
+Decision: Update the support timeline.
+`,
+    })
+    const output = find('Treiberalter')
+    assert.match(output, /^state\/decisions\/D-017\.md/m)
+    assert.match(output, /archive\/decisions\/D-017\.md/)
+    assert.match(output, /only the driver source, not the distribution/)
+    assert.match(output, /D-019\.md.*support timeline/)
+    assert.match(output, /Showing 1 of 1 decisions/)
+    assert.match(find('D-017'), /archive\/decisions\/D-017\.md/)
+  })
 })

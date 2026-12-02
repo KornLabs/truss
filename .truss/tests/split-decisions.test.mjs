@@ -66,6 +66,23 @@ async function workspaceWith(log, prefix) {
 }
 
 describe('split-decisions — the split itself', () => {
+  it('keeps the archive link valid when a compressed decision moves one level deeper', async () => {
+    const root = await workspaceWith(`## D-003 — Keep the policy
+Date: 2026-01-03
+Decision: Keep the existing policy.
+Archive: [Full text](../archive/decisions/D-003.md)
+`, 'truss-split-archive-')
+    const archive = path.join(root, 'archive/decisions/D-003.md')
+    await fs.mkdir(path.dirname(archive), { recursive: true })
+    await fs.writeFile(archive, '## Body of D-003 — Keep the policy\nRationale: Why.\nConsequences: What changes.\n')
+    const related = findings => findings.filter(f => ['SY-03', 'RF-01', 'RF-03'].includes(f.id))
+    assert.deepEqual(related(await runChecks(root)), [])
+    await runSplitDecisions(root)
+    assert.deepEqual(related(await runChecks(root)), [])
+    assert.match(await fs.readFile(path.join(root, decisionPath('D-003')), 'utf8'),
+      /\(\.\.\/\.\.\/archive\/decisions\/D-003\.md\)/)
+  })
+
   it('writes one file per entry and leaves the index byte-identical', async () => {
     const root = await workspaceWith(LOG, 'truss-split-happy-')
     // Entry lines only: the header sentence names the layout, so it changes on

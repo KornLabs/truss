@@ -149,6 +149,47 @@ describe('SY-12 global next: alongside domain files (U5/E6)', () => {
 
 // ── SY-03 ────────────────────────────────────────────────────────────────────
 describe('SY-03 entry grammar', () => {
+  it('checks the identity and contents of a detached decision body', async () => {
+    const head = 'state/decisions/D-017.md'
+    const archive = 'archive/decisions/D-017.md'
+    const active = `## D-017 — Driver policy
+Date: 2026-09-19
+Decision: Keep the distribution.
+Archive: [Full text](../../archive/decisions/D-017.md)
+`
+    const body = `## Body of D-017 — Driver policy
+Why: Long-term support.
+Consequences: Prepare field updates.
+`
+    const check = async (record, contents) => ids(await sy.run(ctxOf({
+      [head]: file(record),
+      ...(contents ? { [archive]: file(contents) } : {}),
+    })), 'SY-03')
+    assert.deepEqual(await check(active, body), [])
+    assert.match((await check(active))[0]?.message, /archive/i)
+    assert.match((await check(active, body.replace('Body of D-017', 'Body of D-018')))[0]?.message, /D-017/)
+    assert.match((await check(active, body.replace('Prepare field updates.', '')))[0]?.message, /Consequences/)
+    const legacy = active.replace(/^Archive:.*$/m,
+      'Rationale: archiviert in \`archive/decisions/D-017.md\`\nConsequences: archiviert in \`archive/decisions/D-017.md\`')
+    assert.deepEqual(await check(legacy, body), [])
+    assert.match((await check(legacy))[0]?.message, /archive/i)
+    const conflicting = legacy.replace('Consequences: archiviert in \`archive/decisions/D-017.md\`',
+      'Consequences: archiviert in \`archive/decisions/D-018.md\` extra')
+    assert.match((await check(conflicting, body))[0]?.message, /single archive link/i)
+    assert.match((await check(active.replace('Keep the distribution.', ''), body))[0]?.message, /Decision/)
+  })
+
+  it('requires a whole archived file to carry its own canonical decision', async () => {
+    const archive = 'archive/decisions/D-017.md'
+    const full = '## D-017 — Archived policy\nDate: 2026-09-19\nDecision: Chosen.\nRationale: Why.\nConsequences: Effects.\n'
+    const check = async content => ids(await sy.run(ctxOf({ [archive]: file(content) })), 'SY-03')
+    assert.deepEqual(await check(full), [])
+    assert.match((await check(full.replace('## D-017', '## D-018')))[0]?.message, /D-017/)
+    assert.match((await check(full.replace('Rationale: Why.\n', '')))[0]?.message, /Rationale/)
+    assert.deepEqual(await check(full.replace('Rationale: Why.\nConsequences: Effects.',
+      '## Body of D-017: Archived policy\nRationale: Why.\nConsequences:\n- Effects.')), [])
+  })
+
   it('flags a D-NNN entry with incorrect heading format, passes a correct one', async () => {
     const bad  = `# Decisions\n\n## Pick a stack\n\nDecision: Node.\n`
     const good = `# Decisions\n\n## D-001 — Pick a stack\n\nDate: 2026-06-01\nDecision: Node.\nRationale: small runtime\nConsequences: use node --test\n`

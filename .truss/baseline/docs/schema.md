@@ -25,7 +25,7 @@ Rows inside a fenced code block are examples, never configuration.
 
 | Class | File | Form | Required | Optional |
 |---|---|---|---|---|
-| D | state/decisions/ | `## D-NNN — title` | Date, Decision, Rationale or Why, Consequences | Closes, Rejected, Supersedes, Superseded-by, Addresses, Challenged-by |
+| D | state/decisions/ | `## D-NNN — title` | Date, Decision, Rationale or Why, Consequences | Closes, Rejected, Supersedes, Superseded-by, Addresses, Challenged-by, Archive |
 | OD | state/open-decisions.md | `## OD-NNN — title` | Opened, Options, Trade-offs, Leaning | Context, Needed from human |
 | HT | HUMAN-TODOS.md | `- [ ] HT-NNN — description` | | |
 | R | state/risks.md | `## R-NNN — title` | Severity, Status, Trigger, Mitigation | Opened, Owner |
@@ -52,8 +52,9 @@ How the columns are read:
   lines under a required field named `Options` are parsed as a chooser
   (`- A: label — meaning +up / –down`). Both rules are keyed on the field name,
   so a class of your own using those names gets them too.
-- **Optional** — documented so a reader knows the field exists; never warned
-  about, in either direction.
+- **Optional** — presence is never required. For decision entries, an
+  `Archive:` link makes the matching archive body the required source of
+  rationale and consequences.
 
 A row the engine cannot use is **dropped, and reported** (`ST-11`): a dropped
 class stops being a structured ID, so RF-02, RF-03 and SY-03 all fall silent for

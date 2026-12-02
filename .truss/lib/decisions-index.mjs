@@ -45,7 +45,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { writeFileAtomic } from './scaffold.mjs'
-import { splitLines } from './md.mjs'
+import { ignoredLines, splitLines } from './md.mjs'
 
 /** Where the index lives, and what it is generated from. */
 export const INDEX_REL  = 'state/decisions-index.md'
@@ -119,14 +119,13 @@ export const isLegacyIndex = (content) => /^\s{2}Decision:/m.test(content)
  */
 export function parseDecisionEntries(lines, { includeBody = false } = {}) {
   const entries = []
-  let fenced = false
+  const ignored = ignoredLines(lines)
   let current = null
 
   for (let i = 0; i < lines.length; i++) {
+    if (ignored.has(i)) continue
     const line = lines[i].replace(/\s+$/, '')
 
-    if (line.startsWith('```') || line.startsWith('~~~')) { fenced = !fenced; continue }
-    if (fenced) continue
 
     const heading = line.match(HEADING_RE)
     if (heading) {

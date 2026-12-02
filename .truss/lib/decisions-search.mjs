@@ -2,9 +2,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { DECISION_FILE_RE, SOURCE_REL, parseDecisionEntries, parseDecisionSource, readDecisionSource } from './decisions-index.mjs'
+import { DECISION_ARCHIVE, decisionArchivePointer, detachedDecisionBody, missingDetachedFields } from './decisions-archive.mjs'
 import { splitLines } from './md.mjs'
 
-const ARCHIVE = 'archive/decisions'
 const ID = /^D-\d{3}$/i
 const TEXT_LIMIT = 200
 const REPLACEMENT_LIMIT = 3
@@ -20,17 +20,30 @@ async function readEntries(root) {
   const source = await readDecisionSource(root)
   const active = source ? parseDecisionSource(source, { includeBody: true }) : []
   const entries = new Map(active.map(entry => [entry.id, entry]))
-  const names = await fs.readdir(path.join(root, ARCHIVE)).catch(error => {
+  const names = await fs.readdir(path.join(root, DECISION_ARCHIVE)).catch(error => {
     if (error.code === 'ENOENT') return []
     throw error
   })
   for (const name of names.sort()) {
     const id = DECISION_FILE_RE.exec(name)?.[1]
-    if (!id || entries.has(id)) continue
-    const rel = `${ARCHIVE}/${name}`
+    if (!id) continue
+    const rel = `${DECISION_ARCHIVE}/${name}`
+    const existing = entries.get(id)
+    if (existing && !decisionArchivePointer(id, existing.rel, existing.body)?.valid) continue
     const content = await fs.readFile(path.join(root, rel), 'utf8')
-    const entry = parseDecisionEntries(splitLines(content), { includeBody: true }).find(item => item.id === id)
-    if (entry) entries.set(id, { ...entry, rel, archived: true })
+    const lines = splitLines(content)
+    if (existing) {
+      const archiveBody = detachedDecisionBody(lines, id)
+      if (archiveBody && !missingDetachedFields(archiveBody).length) {
+        entries.set(id, { ...existing, archiveBody, archiveRel: rel })
+      }
+    } else {
+      const archived = parseDecisionEntries(lines, { includeBody: true })
+      const detached = detachedDecisionBody(lines, id, true)
+      if (archived.length === 1 && archived[0].id === id && detached !== null) {
+        entries.set(id, { ...archived[0], rel, archived: true, archiveBody: detached })
+      }
+    }
   }
   return entries
 }
@@ -48,7 +61,7 @@ function searchTerms(query) {
 }
 
 function rank(entry, { text, tokens, identifiers }) {
-  const lines = [`${entry.id} ${entry.title}`, ...entry.body]
+  const lines = [`${entry.id} ${entry.title}`, ...entry.body, ...(entry.archiveBody ?? [])]
   const coverage = new Set()
   const identifierHits = new Set()
   let best = 0
@@ -78,10 +91,10 @@ function splitReferences(value) {
   let depth = 0
   let start = 0
   const references = []
-  for (const { 0: char, index } of value.matchAll(/[(),]/g)) {
+  for (const { 0: char, index } of value.matchAll(/[()]|[,;](?=\s*D-\d{3}\b)/g)) {
     if (char === '(') depth++
     if (char === ')' && depth > 0) depth--
-    if (char !== ',' || depth !== 0) continue
+    if ((char !== ',' && char !== ';') || depth !== 0) continue
     references.push(value.slice(start, index))
     start = index + 1
   }
@@ -156,6 +169,7 @@ export async function runDecisionFind(root, args) {
     const status = [entry.archived && 'archived', entry.superseded && `superseded by ${entry.superseded}`,
       entry.challenged && `challenged by ${entry.challenged}`].filter(Boolean)
     console.log(`${location(entry)} — ${excerpt(entry.title)}${status.length ? ` (${excerpt(status.join(' · '))})` : ''}`)
+    if (entry.archiveRel) console.log(`  Archived body: ${entry.archiveRel}`)
     if (snippet) console.log(`  ${snippet}`)
     const { result, truncated } = replacements(entry.id, links)
     for (const { from, to, scopes } of result) {
