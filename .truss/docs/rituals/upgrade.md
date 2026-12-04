@@ -1,4 +1,4 @@
-You are finishing a Truss version upgrade. `truss upgrade` already did the mechanical half — the engine is swapped and every unambiguous baseline change is applied. What is left is the half a script cannot decide: files where the new baseline and this project changed the same place. Done = every conflict resolved, no `.truss-merge` file left, `doctor` clean, and a one-paragraph report of what changed in how this workspace works.
+You are finishing a Truss version upgrade. `truss upgrade` already did the mechanical half — the engine is swapped and every unambiguous baseline change is applied. What is left is the half a script cannot decide: files where the new baseline and this project changed the same place. Done = every conflict resolved, no `.truss-merge` file left, `doctor` clean, the list of new features and cleanups put to the human, and a one-paragraph report of what changed in how this workspace works.
 
 ## Your input
 
@@ -13,7 +13,7 @@ You are finishing a Truss version upgrade. `truss upgrade` already did the mecha
 **2. Take stock.** The upgrade report names three kinds of leftover, and they are not the same job:
 - **`CONFLICT`** — a `<file>.truss-merge` sits next to an untouched original. Resolve it (stage 3) and delete the side file.
 - **`manual` / `FAILED`** — nothing was written at all; the note says why (git missing, a binary file, a permission error). Fix the cause or merge by hand, then verify the file yourself.
-- **`review`** — a **seed** file (`state/*`, `VISION.md`, `README.md`). The upgrade deliberately did not touch it: its content is the project's, not the framework's. Compare the two baseline versions and port only a *structural* change the project genuinely needs — a new field in `state/profile.md`, a new section heading. Never port template prose, and never let a template diff touch recorded entries in `state/decisions.md` (AGENTS.md §5: never delete a decision). When in doubt here, leave it and say so.
+- **`review`** — a **seed** file (`state/*`, `VISION.md`, `README.md`). The upgrade deliberately did not touch it: its content is the project's, not the framework's. Compare the two baseline versions and port only a *structural* change the project genuinely needs — a new field in `state/profile.md`, a new section heading. Never port template prose, and never let a template diff touch recorded entries in `state/decisions/` or `archive/decisions/` (AGENTS.md §5: never delete a decision). When in doubt here, leave it and say so.
 
 For each file, get the three versions clear in your head: yours (the workspace file), old baseline, new baseline.
 
@@ -30,6 +30,8 @@ For each file, get the three versions clear in your head: yours (the workspace f
 
 **5. Check the semantic layer.** File content is only part of a version change. Run `node .truss/bin/truss.mjs doctor` and treat every finding as an upgrade task: a `BL-03` warning about a retired preference key names its replacement in the message — apply it with `truss set`. Then run `truss render`, and `truss map` if the file inventory changed. Repeat until clean.
 
-**6. Report.** In state/current.md, refresh `focus:` so it names the version step. To the human, one paragraph: which rules changed in how this workspace is run, what you kept against the baseline and why, and anything you had to guess. If the upgrade changed a rule that contradicts a recorded decision, open an `OD-NNN` — do not silently let the new baseline overrule a `D-NNN`.
+**6. Take stock of what the new version offers.** A clean `doctor` means the workspace runs, not that it uses the new version. Read the release notes of every version you skipped (`node .truss/bin/truss.mjs update` lists them). List each new command, convention or opt-in feature together with what adopting it would change in this workspace, plus every cleanup the new checks ask for (`doctor` info findings, the boot budget). Do not adopt any of them as part of the upgrade. Present the list to the human as numbered work packages, each with its observable done check. Once the human chooses, work one package at a time and commit each one separately. Boot-budget and file-size work follows `rituals/cleanup.md`. Phase changes stay with the human.
 
-Once `doctor` is clean and the human is satisfied, `.truss.bak-<old-version>/` can be deleted. Leave that to the human.
+**7. Report.** In state/current.md, refresh `focus:` so it names the version step. To the human, one paragraph: which rules changed in how this workspace is run, what you kept against the baseline and why, and anything you had to guess. If the upgrade changed a rule that contradicts a recorded decision, open an `OD-NNN` — do not silently let the new baseline overrule a `D-NNN`.
+
+**8. Backups.** List every `.truss.bak-*/` in the root, including backups from earlier upgrades, and confirm that git ignores them. Once `doctor` is clean, ask the human whether to delete them and name the exact command. Run it only on an explicit yes, so backups do not pile up from one version to the next.
